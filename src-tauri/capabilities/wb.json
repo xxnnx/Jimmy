@@ -1,0 +1,12 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "wb-remote",
+  "description": "Remote access for Wildberries WebView",
+  "windows": ["wb-test"],
+  "remote": {
+    "urls": ["https://www.wildberries.ru/**"]
+  },
+  "permissions": [
+    "core:default"
+  ]
+}

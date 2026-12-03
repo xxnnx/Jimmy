@@ -1,0 +1,35 @@
+
+:root {
+  --bg: #050507;
+  --dot: rgba(255, 255, 255, 0.085);
+  --glass-bg: rgba(14, 14, 18, 0.48);
+  --glass-border: rgba(255, 255, 255, 0.15);
+  --glass-highlight: rgba(255, 255, 255, 0.08);
+  --frosted-bg: rgba(255, 255, 255, 0.06);
+  --frosted-border: rgba(255, 255, 255, 0.22);
+  --input-bg: rgba(255, 255, 255, 0.045);
+  --input-focus: rgba(255, 255, 255, 0.09);
+  --white: #f5f5f7;
+  --muted: #94949e;
+  --red: #e11d48;
+  --ui-font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  width: 100%;
+  min-height: 100vh;
+  background-color: var(--bg);
+  color: var(--white);
+  font-family: var(--ui-font);
+}
+
+body {
+  overflow-x: hidden;
+}

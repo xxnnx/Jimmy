@@ -1,0 +1,24 @@
+
+.register-page {
+  width: 100%;
+}
+
+.register-page .fe-brand {
+  margin-bottom: 24px;
+}
+
+.register-page .fe-form {
+  gap: 12px;
+}
+
+.register-page .fe-btn {
+  margin-top: 8px;
+}
+
+.register-page .fe-switch-row {
+  margin-top: 12px;
+}
+
+.register-page .fe-status {
+  animation: feStatusIn 0.2s ease both;
+}
