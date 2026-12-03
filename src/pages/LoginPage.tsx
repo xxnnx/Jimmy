@@ -28,9 +28,7 @@ export default function LoginPage() {
       <div className="fe-brand">
         <h1 className="fe-lead">
           {" "}
-          {/* <span className="fe-script fe-lead-brand">
-            fair<span className="fe-script-eye">eye</span>
-          </span> */}
+          {}
         </h1>
       </div>
 
