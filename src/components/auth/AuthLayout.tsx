@@ -4,8 +4,8 @@ import "./AuthLayout.css";
 
 function BrandWordmark() {
   return (
-    <span className="fe-script">
-      fair<span className="fe-script-eye">Eye</span>
+    <span>
+      fair<span>eye</span>
     </span>
   );
 }

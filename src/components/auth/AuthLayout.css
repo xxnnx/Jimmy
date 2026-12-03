@@ -119,17 +119,10 @@
   margin: 0;
   font-size: 22px;
   line-height: 1.28;
-  font-weight: 700;
+  font-weight: 800;
   letter-spacing: -0.015em;
   color: var(--white);
-  text-align: left;
-}
-
-.fe-script {
-  font-family: var(--ui-font);
-  font-style: normal;
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  text-align: center;
 }
 
 .fe-lead-brand {
@@ -137,7 +130,11 @@
   line-height: 1;
 }
 
-.fe-script-eye {
+.fe-script{
+  color: var(--white);
+}
+
+.fe-script-eye{
   color: var(--red);
 }
 

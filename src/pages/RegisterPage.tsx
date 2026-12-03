@@ -33,7 +33,7 @@ export default function RegisterPage() {
           <h1 className="fe-lead">
             Создайте свой аккаунт в{" "}
             <span className="fe-script fe-lead-brand">
-              fair<span className="fe-script-eye">Eye</span>
+              fair<span className="fe-script-eye">eye</span>
             </span>
           </h1>
         </div>

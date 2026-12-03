@@ -27,10 +27,10 @@ export default function LoginPage() {
     <AuthLayout>
       <div className="fe-brand">
         <h1 className="fe-lead">
-          Добро пожаловать в{" "}
-          <span className="fe-script fe-lead-brand">
-            fair<span className="fe-script-eye">Eye</span>
-          </span>
+          {" "}
+          {/* <span className="fe-script fe-lead-brand">
+            fair<span className="fe-script-eye">eye</span>
+          </span> */}
         </h1>
       </div>
 

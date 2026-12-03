@@ -164,6 +164,10 @@ export default function HomePage() {
   }, []);
 
   useEffect(() => {
+    document.documentElement.setAttribute("data-theme", theme);
+  }, [theme]);
+
+  useEffect(() => {
     if (!isModalOpen) return;
 
     function onKeyDown(e: KeyboardEvent) {
