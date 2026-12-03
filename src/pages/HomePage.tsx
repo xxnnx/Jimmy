@@ -4,12 +4,21 @@ import { invoke } from "@tauri-apps/api/core";
 import { useAuth } from "../context/AuthContext";
 import "./HomePage.css";
 import { openUrl } from "@tauri-apps/plugin-opener";
+import { listen } from "@tauri-apps/api/event";
 
 type Store = {
   id: number;
   name: string;
   base_url: string;
   parser_type: string;
+};
+
+type RefreshStatus = {
+  next_check_at: number;
+  is_checking: boolean;
+  last_checked_at: number | null;
+  checked_count: number;
+  updated_count: number;
 };
 
 type Product = {
@@ -140,6 +149,9 @@ export default function HomePage() {
   const [loading, setLoading] = useState(false);
   const [deletingId, setDeletingId] = useState<number | null>(null);
 
+  const [refreshStatus, setRefreshStatus] = useState<RefreshStatus | null>(null);
+  const [countdown, setCountdown] = useState("--:--");
+
   const [pupilOffset, setPupilOffset] = useState<{ x: number; y: number }>({
     x: 0,
     y: 0,
@@ -166,6 +178,72 @@ export default function HomePage() {
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
   }, [theme]);
+
+  useEffect(() => {
+    let active = true;
+    let unlistenStatus: (() => void) | undefined;
+    let unlistenUpdated: (() => void) | undefined;
+
+    invoke<RefreshStatus>("get_refresh_status")
+      .then((status) => {
+        if (active) setRefreshStatus(status);
+      })
+      .catch((err) => {
+        console.error("get_refresh_status error:", err);
+        if (active) setError(String(err));
+      });
+
+    listen<RefreshStatus>("refresh-status", (event) => {
+      if (active) setRefreshStatus(event.payload);
+    }).then((fn) => {
+      if (active) unlistenStatus = fn;
+      else fn();
+    });
+
+    listen<RefreshStatus>("prices-updated", (event) => {
+      if (active) {
+        setRefreshStatus(event.payload);
+        loadData();
+      }
+    }).then((fn) => {
+      if (active) unlistenUpdated = fn;
+      else fn();
+    });
+
+    return () => {
+      active = false;
+      unlistenStatus?.();
+      unlistenUpdated?.();
+    };
+  }, []);
+
+  useEffect(() => {
+    function updateCountdown() {
+      if (!refreshStatus) return;
+      const diffSec = Math.max(
+        0,
+        Math.floor((refreshStatus.next_check_at - Date.now()) / 1000)
+      );
+      const mins = Math.floor(diffSec / 60);
+      const secs = diffSec % 60;
+      setCountdown(
+        `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`
+      );
+    }
+
+    updateCountdown();
+    const timer = setInterval(updateCountdown, 1000);
+    return () => clearInterval(timer);
+  }, [refreshStatus]);
+
+  async function handleCheckPricesNow() {
+    setError("");
+    try {
+      await invoke("check_prices_now");
+    } catch (err) {
+      setError(String(err));
+    }
+  }
 
   useEffect(() => {
     if (!isModalOpen) return;
@@ -422,9 +500,9 @@ export default function HomePage() {
 
           {activeTab === "overview" && (
             <div className="fe-products">
-              {/* {error && !isModalOpen && (
+              {error && !isModalOpen && (
                 <p className="fe-home-error">{error}</p>
-              )} */}
+              )}
 
               <div className="fe-promo-banner">
                 <div className="fe-promo-visual">
@@ -464,9 +542,37 @@ export default function HomePage() {
                 </button>
               </div>
 
-              <div className="fe-home-stores-head fe-products-head">
-                <h2>Мои товары</h2>
-                <span className="fe-home-count">{products.length}</span>
+              <div className="fe-products-head">
+                <div className="fe-home-stores-head">
+                  <h2>Мои товары</h2>
+                  <span className="fe-home-count">{products.length}</span>
+                </div>
+
+                <div className="fe-refresh-bar">
+                  <span
+                    className="fe-refresh-timer"
+                    title="Время до следующей автоматической проверки"
+                  >
+                    <span
+                      className={`fe-refresh-dot ${
+                        refreshStatus?.is_checking ? "is-checking" : ""
+                      }`}
+                      aria-hidden="true"
+                    />
+                    {refreshStatus?.is_checking
+                      ? "Обновляем цены..."
+                      : `След. проверка: ${countdown}`}
+                  </span>
+
+                  <button
+                    type="button"
+                    className="fe-refresh-btn"
+                    onClick={handleCheckPricesNow}
+                    disabled={refreshStatus?.is_checking || products.length === 0}
+                  >
+                    Проверить сейчас
+                  </button>
+                </div>
               </div>
 
               {products.length === 0 ? (
@@ -475,108 +581,108 @@ export default function HomePage() {
                 </p>
               ) : (
                 <div className="fe-product-list">
-                    {products.map((product) => (
-                      <article className="fe-product-card" key={product.id}>
-                        <div className="fe-product-top">
-                          <span
-                            className="fe-product-store"
-                            title={product.store_name}
-                          >
-                            <span
-                              className="fe-product-store-dot"
-                              aria-hidden="true"
-                            />
-                            {formatStoreTag(product.store_name)}
-                          </span>
-
-                          <div className="fe-product-actions">
-                            <button
-                              type="button"
-                              className="fe-product-action-btn"
-                              onClick={(e) => handleOpenProduct(e, product.url)}
-                              title="Открыть товар"
-                              aria-label="Открыть товар"
-                            >
-                              <svg
-                                viewBox="0 0 16 16"
-                                fill="none"
-                                aria-hidden="true"
-                              >
-                                <path
-                                  d="M5 11 11 5m0 0H5.5M11 5v5.5"
-                                  stroke="currentColor"
-                                  strokeWidth="1.4"
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                />
-                              </svg>
-                            </button>
-
-                            <button
-                              type="button"
-                              className="fe-product-delete"
-                              onClick={() => handleDeleteProduct(product.id)}
-                              disabled={deletingId === product.id}
-                              title="Удалить товар"
-                              aria-label="Удалить товар"
-                            >
-                              <svg
-                                viewBox="0 0 16 16"
-                                fill="none"
-                                aria-hidden="true"
-                              >
-                                <path
-                                  d="M2.5 4.5h11M6 4.5V3a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v1.5m-5.5 0 .7 8.2a1 1 0 0 0 1 .8h3.6a1 1 0 0 0 1-.8l.7-8.2"
-                                  stroke="currentColor"
-                                  strokeWidth="1.35"
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                />
-                              </svg>
-                            </button>
-                          </div>
-                        </div>
-
-                        <a
-                          href={product.url}
-                          onClick={(e) => handleOpenProduct(e, product.url)}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="fe-product-name"
-                          title={product.name}
+                  {products.map((product) => (
+                    <article className="fe-product-card" key={product.id}>
+                      <div className="fe-product-top">
+                        <span
+                          className="fe-product-store"
+                          title={product.store_name}
                         >
-                          {product.name}
-                        </a>
+                          <span
+                            className="fe-product-store-dot"
+                            aria-hidden="true"
+                          />
+                          {formatStoreTag(product.store_name)}
+                        </span>
 
-                        <div className="fe-product-bottom">
-                          <div className="fe-product-price-box">
-                            <span className="fe-product-price-label">
-                              Текущая цена
-                            </span>
-                            <span className="fe-product-price">
-                              {product.current_price > 0
-                                ? formatPrice(
-                                    product.current_price,
-                                    product.currency
-                                  )
-                                : "Не получена"}
-                            </span>
-                          </div>
+                        <div className="fe-product-actions">
+                          <button
+                            type="button"
+                            className="fe-product-action-btn"
+                            onClick={(e) => handleOpenProduct(e, product.url)}
+                            title="Открыть товар"
+                            aria-label="Открыть товар"
+                          >
+                            <svg
+                              viewBox="0 0 16 16"
+                              fill="none"
+                              aria-hidden="true"
+                            >
+                              <path
+                                d="M5 11 11 5m0 0H5.5M11 5v5.5"
+                                stroke="currentColor"
+                                strokeWidth="1.4"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                              />
+                            </svg>
+                          </button>
 
-                          {product.target_price != null &&
-                            product.target_price > 0 && (
-                              <span className="fe-product-target">
-                                Цель:{" "}
-                                {formatPrice(
-                                  product.target_price,
-                                  product.currency
-                                )}
-                              </span>
-                            )}
+                          <button
+                            type="button"
+                            className="fe-product-delete"
+                            onClick={() => handleDeleteProduct(product.id)}
+                            disabled={deletingId === product.id}
+                            title="Удалить товар"
+                            aria-label="Удалить товар"
+                          >
+                            <svg
+                              viewBox="0 0 16 16"
+                              fill="none"
+                              aria-hidden="true"
+                            >
+                              <path
+                                d="M2.5 4.5h11M6 4.5V3a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v1.5m-5.5 0 .7 8.2a1 1 0 0 0 1 .8h3.6a1 1 0 0 0 1-.8l.7-8.2"
+                                stroke="currentColor"
+                                strokeWidth="1.35"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                              />
+                            </svg>
+                          </button>
                         </div>
-                      </article>
-                    ))}
-                  </div>
+                      </div>
+
+                      <a
+                        href={product.url}
+                        onClick={(e) => handleOpenProduct(e, product.url)}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="fe-product-name"
+                        title={product.name}
+                      >
+                        {product.name}
+                      </a>
+
+                      <div className="fe-product-bottom">
+                        <div className="fe-product-price-box">
+                          <span className="fe-product-price-label">
+                            Текущая цена
+                          </span>
+                          <span className="fe-product-price">
+                            {product.current_price > 0
+                              ? formatPrice(
+                                  product.current_price,
+                                  product.currency
+                                )
+                              : "Не получена"}
+                          </span>
+                        </div>
+
+                        {product.target_price != null &&
+                          product.target_price > 0 && (
+                            <span className="fe-product-target">
+                              Цель:{" "}
+                              {formatPrice(
+                                product.target_price,
+                                product.currency
+                              )}
+                            </span>
+                          )}
+                      </div>
+                    </article>
+                  ))}
+                </div>
               )}
             </div>
           )}

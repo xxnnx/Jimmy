@@ -898,3 +898,76 @@
     margin-top: 6px;
   }
 }
+
+.fe-refresh-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.fe-refresh-timer {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  font-size: 11.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--white);
+  background: var(--chip-bg);
+  border: 1px solid var(--glass-border);
+  border-radius: 999px;
+}
+
+.fe-refresh-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--status-dot);
+}
+
+@keyframes fePulse {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.35;
+    transform: scale(0.75);
+  }
+}
+
+.fe-refresh-dot.is-checking {
+  background: var(--red);
+  animation: fePulse 1s ease-in-out infinite;
+}
+
+.fe-refresh-btn {
+  padding: 5px 12px;
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--white);
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  border-radius: 999px;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    transform 0.14s ease;
+}
+
+.fe-refresh-btn:hover:not(:disabled) {
+  background: var(--btn-hover-bg);
+  border-color: var(--btn-hover-border);
+}
+
+.fe-refresh-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.fe-refresh-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
