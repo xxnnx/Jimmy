@@ -1,0 +1,110 @@
+.titlebar {
+  --tb-bg: #08090b;
+  --tb-border: #151619;
+  --tb-logo: #555961;
+  --tb-btn: #686b73;
+  --tb-btn-hover-bg: #191b20;
+  --tb-btn-hover-color: #d0d2d8;
+  --tb-close-hover-bg: #a83232;
+  --tb-close-hover-color: #ffffff;
+
+  position: relative;
+  height: 32px;
+  min-height: 32px;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--tb-bg);
+  border-bottom: 1px solid var(--tb-border);
+  font-family: var(--ui-font, "Onest", system-ui, sans-serif);
+  user-select: none;
+  -webkit-user-select: none;
+  flex-shrink: 0;
+  transition: background-color 0.22s ease, border-color 0.22s ease, color 0.22s ease;
+}
+
+:root[data-theme="light"] .titlebar,
+[data-theme="light"] .titlebar {
+  --tb-bg: #f7f7f9;
+  --tb-border: rgba(10, 10, 13, 0.1);
+  --tb-logo: #5b5b66;
+  --tb-btn: #5b5b66;
+  --tb-btn-hover-bg: rgba(10, 10, 13, 0.06);
+  --tb-btn-hover-color: #0a0a0d;
+  --tb-close-hover-bg: #a83232;
+  --tb-close-hover-color: #ffffff;
+}
+
+.titlebar-left {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.titlebar-logo {
+  color: var(--tb-logo);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: color 0.22s ease;
+}
+
+.titlebar-controls {
+  position: absolute;
+  right: 0;
+  top: 0;
+  display: flex;
+  height: 100%;
+}
+
+.titlebar-button {
+  width: 42px;
+  height: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--tb-btn);
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 0.15s, color 0.15s;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-user-drag: none;
+}
+
+.titlebar-icon {
+  width: 11px;
+  height: 11px;
+  display: block;
+  flex-shrink: 0;
+}
+
+.titlebar-button:hover {
+  background: var(--tb-btn-hover-bg);
+  color: var(--tb-btn-hover-color);
+}
+
+.titlebar-button.close:hover {
+  background: var(--tb-close-hover-bg);
+  color: var(--tb-close-hover-color);
+}
+
+.titlebar-button:focus {
+  outline: none;
+}

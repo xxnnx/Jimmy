@@ -1,0 +1,371 @@
+use sqlx::SqlitePool;
+use tauri::State;
+use url::Url;
+use std::sync::{Arc, Condvar, Mutex};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use tauri::{AppHandle, Emitter, Manager};
+
+use crate::parsers::wildberries;
+
+#[tauri::command]
+pub async fn add_product(
+    app: tauri::AppHandle,
+    url: String,
+    pool: State<'_, SqlitePool>,
+) -> Result<i64, String> {
+    let url = url.trim();
+
+    if url.is_empty() {
+        return Err("Вставь ссылку на товар".into());
+    }
+
+    let parsed_url = Url::parse(url)
+        .map_err(|_| "Некорректная ссылка".to_string())?;
+
+    if parsed_url.scheme() != "https" && parsed_url.scheme() != "http" {
+        return Err("Поддерживаются только HTTP и HTTPS ссылки".into());
+    }
+
+    let host = parsed_url
+        .host_str()
+        .ok_or("Не удалось определить магазин")?
+        .to_lowercase();
+
+    let pool = pool.inner();
+
+    let store = sqlx::query_as::<_, (i64, String)>(
+        "SELECT id, parser_type FROM stores WHERE is_active = 1"
+    )
+    .fetch_all(pool)
+    .await
+    .map_err(|e| e.to_string())?
+    .into_iter()
+    .find(|(_, parser_type)| {
+        match parser_type.as_str() {
+            "WILDBERRIES" => host == "wildberries.ru" || host.ends_with(".wildberries.ru"),
+            "OZON" => host == "ozon.ru" || host.ends_with(".ozon.ru"),
+            "LETOILE" => host == "letu.ru" || host.ends_with(".letu.ru"),
+            _ => false,
+        }
+    })
+    .ok_or("Этот магазин пока не поддерживается")?;
+
+    let session = sqlx::query_as::<_, (i64,)>(
+        "SELECT user_id FROM sessions LIMIT 1"
+    )
+    .fetch_optional(pool)
+    .await
+    .map_err(|e| e.to_string())?
+    .ok_or("Сначала войди в аккаунт")?;
+
+    let product = match store.1.as_str() {
+        "WILDBERRIES" => wildberries::parse_product(&app, url).await?,
+        _ => return Err("Парсер этого магазина пока не реализован".into()),
+    };
+
+    let result = sqlx::query(
+        "INSERT INTO products
+         (user_id, store_id, name, url, current_price, image_url)
+         VALUES (?, ?, ?, ?, ?, ?)"
+    )
+    .bind(session.0)
+    .bind(store.0)
+    .bind(&product.name)
+    .bind(url)
+    .bind(product.price)
+    .bind(&product.image_url)
+    .execute(pool)
+    .await
+    .map_err(|e| e.to_string())?;
+
+    Ok(result.last_insert_rowid())
+}
+
+
+
+#[derive(serde::Serialize, sqlx::FromRow)]
+pub struct Product {
+    pub id: i64,
+    pub name: String,
+    pub url: String,
+    pub store_name: String,
+    pub current_price: i64,
+    pub target_price: Option<i64>,
+    pub currency: String,
+}
+
+#[tauri::command]
+pub async fn get_products(
+    pool: State<'_, SqlitePool>,
+) -> Result<Vec<Product>, String> {
+    let pool = pool.inner();
+
+    let (user_id,) = sqlx::query_as::<_, (i64,)>(
+        "SELECT user_id FROM sessions LIMIT 1"
+    )
+    .fetch_optional(pool)
+    .await
+    .map_err(|e| e.to_string())?
+    .ok_or("Сначала войди в аккаунт")?;
+
+    let products = sqlx::query_as::<_, Product>(
+        "SELECT
+            p.id,
+            p.name,
+            p.url,
+            s.name AS store_name,
+            p.current_price,
+            p.target_price,
+            p.currency
+         FROM products p
+         JOIN stores s ON s.id = p.store_id
+         WHERE p.user_id = ?
+         ORDER BY p.created_at DESC"
+    )
+    .bind(user_id)
+    .fetch_all(pool)
+    .await
+    .map_err(|e| e.to_string())?;
+
+    Ok(products)
+}
+
+#[tauri::command]
+pub async fn delete_product(
+    id: i64,
+    pool: State<'_, SqlitePool>,
+) -> Result<(), String> {
+    let pool = pool.inner();
+
+    let (user_id,) = sqlx::query_as::<_, (i64,)>(
+        "SELECT user_id FROM sessions LIMIT 1"
+    )
+    .fetch_optional(pool)
+    .await
+    .map_err(|e| e.to_string())?
+    .ok_or("Сначала войди в аккаунт")?;
+
+    let result = sqlx::query(
+        "DELETE FROM products WHERE id = ? AND user_id = ?"
+    )
+    .bind(id)
+    .bind(user_id)
+    .execute(pool)
+    .await
+    .map_err(|e| e.to_string())?;
+
+    if result.rows_affected() == 0 {
+        return Err("Товар не найден".into());
+    }
+
+    Ok(())
+}
+
+const CHECK_INTERVAL_SECS: u64 = 3600;
+
+fn now_ms() -> i64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_millis() as i64
+}
+
+#[derive(Clone, serde::Serialize)]
+pub struct RefreshStatus {
+    pub next_check_at: i64,
+    pub is_checking: bool,
+    pub last_checked_at: Option<i64>,
+    pub checked_count: usize,
+    pub updated_count: usize,
+}
+
+struct RefreshInner {
+    next_check_at: i64,
+    is_checking: bool,
+    last_checked_at: Option<i64>,
+    checked_count: usize,
+    updated_count: usize,
+    trigger_now: bool,
+}
+
+#[derive(Clone)]
+pub struct RefreshState {
+    inner: Arc<(Mutex<RefreshInner>, Condvar)>,
+}
+
+impl RefreshState {
+    pub fn new() -> Self {
+        Self {
+            inner: Arc::new((
+                Mutex::new(RefreshInner {
+                    next_check_at: now_ms() + (CHECK_INTERVAL_SECS as i64) * 1000,
+                    is_checking: false,
+                    last_checked_at: None,
+                    checked_count: 0,
+                    updated_count: 0,
+                    trigger_now: false,
+                }),
+                Condvar::new(),
+            )),
+        }
+    }
+
+    pub fn snapshot(&self) -> RefreshStatus {
+        let (lock, _) = &*self.inner;
+        let guard = lock.lock().unwrap();
+        RefreshStatus {
+            next_check_at: guard.next_check_at,
+            is_checking: guard.is_checking,
+            last_checked_at: guard.last_checked_at,
+            checked_count: guard.checked_count,
+            updated_count: guard.updated_count,
+        }
+    }
+}
+
+pub fn start_price_scheduler(app: AppHandle, state: RefreshState) {
+    std::thread::spawn(move || {
+        let pool = loop {
+            if let Some(s) = app.try_state::<SqlitePool>() {
+                break s.inner().clone();
+            }
+            std::thread::sleep(Duration::from_millis(200));
+        };
+
+        let (lock, cvar) = &*state.inner;
+
+        loop {
+            {
+                let mut guard = lock.lock().unwrap();
+                loop {
+                    if guard.trigger_now {
+                        guard.trigger_now = false;
+                        break;
+                    }
+
+                    let remaining_ms = guard.next_check_at - now_ms();
+                    if remaining_ms <= 0 {
+                        break;
+                    }
+
+                    let (new_guard, wait_res) = cvar
+                        .wait_timeout(guard, Duration::from_millis(remaining_ms as u64))
+                        .unwrap();
+                    guard = new_guard;
+
+                    if guard.trigger_now {
+                        guard.trigger_now = false;
+                        break;
+                    }
+                    if wait_res.timed_out() {
+                        break;
+                    }
+                }
+
+                guard.is_checking = true;
+            }
+
+            let _ = app.emit("refresh-status", state.snapshot());
+
+            let (checked_count, updated_count) = run_price_check_cycle(&app, &pool);
+
+            {
+                let mut guard = lock.lock().unwrap();
+                guard.is_checking = false;
+                guard.last_checked_at = Some(now_ms());
+                guard.checked_count = checked_count;
+                guard.updated_count = updated_count;
+                guard.next_check_at = now_ms() + (CHECK_INTERVAL_SECS as i64) * 1000;
+            }
+
+            let snap = state.snapshot();
+            let _ = app.emit("refresh-status", snap.clone());
+            let _ = app.emit("prices-updated", snap);
+        }
+    });
+}
+
+fn run_price_check_cycle(app: &AppHandle, pool: &SqlitePool) -> (usize, usize) {
+    let rows: Vec<(i64, String, i64, String)> = tauri::async_runtime::block_on(async {
+        let session = sqlx::query_as::<_, (i64,)>("SELECT user_id FROM sessions LIMIT 1")
+            .fetch_optional(pool)
+            .await
+            .ok()
+            .flatten();
+
+        let Some((user_id,)) = session else {
+            return Vec::new();
+        };
+
+        sqlx::query_as::<_, (i64, String, i64, String)>(
+            "SELECT p.id, p.url, p.current_price, s.parser_type
+             FROM products p
+             JOIN stores s ON s.id = p.store_id
+             WHERE p.user_id = ? AND s.is_active = 1",
+        )
+        .bind(user_id)
+        .fetch_all(pool)
+        .await
+        .unwrap_or_default()
+    });
+
+    let total = rows.len();
+    let mut updated = 0usize;
+
+    for (index, (id, url, old_price, parser_type)) in rows.into_iter().enumerate() {
+        // Пауза между товарами, чтобы не открывать много WebView подряд
+        if index > 0 {
+            std::thread::sleep(Duration::from_secs(2));
+        }
+
+        let parsed_res = match parser_type.as_str() {
+            "WILDBERRIES" => tauri::async_runtime::block_on(wildberries::parse_product(app, &url)),
+            _ => continue,
+        };
+
+        match parsed_res {
+            Ok(parsed) => {
+                let ok = tauri::async_runtime::block_on(async {
+                    sqlx::query("UPDATE products SET current_price = ? WHERE id = ?")
+                        .bind(parsed.price)
+                        .bind(id)
+                        .execute(pool)
+                        .await
+                        .is_ok()
+                });
+
+                if ok {
+                    updated += 1;
+                    if parsed.price != old_price {
+                        println!(
+                            "PRICE CHANGED id={id}: {} -> {} копеек",
+                            old_price, parsed.price
+                        );
+                    }
+                }
+            }
+            Err(e) => {
+                eprintln!("Ошибка обновления товара id={id}: {e}");
+            }
+        }
+    }
+
+    (total, updated)
+}
+
+#[tauri::command]
+pub fn get_refresh_status(state: State<'_, RefreshState>) -> RefreshStatus {
+    state.snapshot()
+}
+
+#[tauri::command]
+pub fn check_prices_now(state: State<'_, RefreshState>) -> Result<(), String> {
+    let (lock, cvar) = &*state.inner;
+    let mut guard = lock.lock().unwrap();
+    if guard.is_checking {
+        return Ok(());
+    }
+    guard.trigger_now = true;
+    cvar.notify_one();
+    Ok(())
+}
