@@ -584,14 +584,8 @@ export default function HomePage() {
                   {products.map((product) => (
                     <article className="fe-product-card" key={product.id}>
                       <div className="fe-product-top">
-                        <span
-                          className="fe-product-store"
-                          title={product.store_name}
-                        >
-                          <span
-                            className="fe-product-store-dot"
-                            aria-hidden="true"
-                          />
+                        <span className="fe-product-store" title={product.store_name}>
+                          <span className="fe-product-store-dot" aria-hidden="true" />
                           {formatStoreTag(product.store_name)}
                         </span>
 
@@ -603,11 +597,7 @@ export default function HomePage() {
                             title="Открыть товар"
                             aria-label="Открыть товар"
                           >
-                            <svg
-                              viewBox="0 0 16 16"
-                              fill="none"
-                              aria-hidden="true"
-                            >
+                            <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
                               <path
                                 d="M5 11 11 5m0 0H5.5M11 5v5.5"
                                 stroke="currentColor"
@@ -626,11 +616,7 @@ export default function HomePage() {
                             title="Удалить товар"
                             aria-label="Удалить товар"
                           >
-                            <svg
-                              viewBox="0 0 16 16"
-                              fill="none"
-                              aria-hidden="true"
-                            >
+                            <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
                               <path
                                 d="M2.5 4.5h11M6 4.5V3a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v1.5m-5.5 0 .7 8.2a1 1 0 0 0 1 .8h3.6a1 1 0 0 0 1-.8l.7-8.2"
                                 stroke="currentColor"
@@ -643,42 +629,29 @@ export default function HomePage() {
                         </div>
                       </div>
 
-                      <a
-                        href={product.url}
-                        onClick={(e) => handleOpenProduct(e, product.url)}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="fe-product-name"
-                        title={product.name}
-                      >
+                      <h3 className="fe-product-title" title={product.name}>
                         {product.name}
-                      </a>
+                      </h3>
 
                       <div className="fe-product-bottom">
-                        <div className="fe-product-price-box">
-                          <span className="fe-product-price-label">
-                            Текущая цена
-                          </span>
+                        <div className="fe-product-price-row">
                           <span className="fe-product-price">
-                            {product.current_price > 0
-                              ? formatPrice(
-                                  product.current_price,
-                                  product.currency
-                                )
-                              : "Не получена"}
+                            {formatPrice(product.current_price, product.currency)}
                           </span>
+
+                          {product.previous_price !== null &&
+                            product.previous_price !== product.current_price && (
+                              <s className="fe-product-old-price">
+                                {formatPrice(product.previous_price, product.currency)}
+                              </s>
+                            )}
                         </div>
 
-                        {product.target_price != null &&
-                          product.target_price > 0 && (
-                            <span className="fe-product-target">
-                              Цель:{" "}
-                              {formatPrice(
-                                product.target_price,
-                                product.currency
-                              )}
-                            </span>
-                          )}
+                        {product.target_price !== null && (
+                          <span className="fe-product-target">
+                            Цель {formatPrice(product.target_price, product.currency)}
+                          </span>
+                        )}
                       </div>
                     </article>
                   ))}

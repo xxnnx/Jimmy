@@ -78,7 +78,19 @@ pub async fn add_product(
     .await
     .map_err(|e| e.to_string())?;
 
-    Ok(result.last_insert_rowid())
+    let product_id = result.last_insert_rowid();
+
+    sqlx::query(
+        "INSERT INTO price_history (product_id, price)
+        VALUES (?, ?)"
+    )
+    .bind(product_id)
+    .bind(product.price)
+    .execute(pool)
+    .await
+    .map_err(|e| e.to_string())?;
+
+    Ok(product_id)
 }
 
 
@@ -92,6 +104,7 @@ pub struct Product {
     pub current_price: i64,
     pub target_price: Option<i64>,
     pub currency: String,
+    pub previous_price: Option<i64>,
 }
 
 #[tauri::command]
@@ -116,11 +129,18 @@ pub async fn get_products(
             s.name AS store_name,
             p.current_price,
             p.target_price,
-            p.currency
-         FROM products p
-         JOIN stores s ON s.id = p.store_id
-         WHERE p.user_id = ?
-         ORDER BY p.created_at DESC"
+            p.currency,
+            (
+                SELECT ph.price
+                FROM price_history ph
+                WHERE ph.product_id = p.id
+                ORDER BY ph.recorded_at DESC, ph.id DESC
+                LIMIT 1 OFFSET 1
+            ) AS previous_price
+        FROM products p
+        JOIN stores s ON s.id = p.store_id
+        WHERE p.user_id = ?
+        ORDER BY p.created_at DESC"
     )
     .bind(user_id)
     .fetch_all(pool)
@@ -326,12 +346,53 @@ fn run_price_check_cycle(app: &AppHandle, pool: &SqlitePool) -> (usize, usize) {
         match parsed_res {
             Ok(parsed) => {
                 let ok = tauri::async_runtime::block_on(async {
-                    sqlx::query("UPDATE products SET current_price = ? WHERE id = ?")
-                        .bind(parsed.price)
-                        .bind(id)
-                        .execute(pool)
-                        .await
-                        .is_ok()
+                    if parsed.price == old_price {
+                        return true;
+                    }
+
+                    let mut tx = match pool.begin().await {
+                        Ok(tx) => tx,
+                        Err(e) => {
+                            eprintln!("Ошибка транзакции: {e}");
+                            return false;
+                        }
+                    };
+
+                    let history_result = sqlx::query(
+                        "INSERT INTO price_history (product_id, price) VALUES (?, ?)"
+                    )
+                    .bind(id)
+                    .bind(parsed.price)
+                    .execute(&mut *tx)
+                    .await;
+
+                    if let Err(e) = history_result {
+                        eprintln!("Ошибка записи истории цены: {e}");
+                        return false;
+                    }
+
+                    let update_result = sqlx::query(
+                        "UPDATE products
+                        SET current_price = ?, updated_at = datetime('now'),
+                            last_checked_at = datetime('now')
+                        WHERE id = ?"
+                    )
+                    .bind(parsed.price)
+                    .bind(id)
+                    .execute(&mut *tx)
+                    .await;
+
+                    if let Err(e) = update_result {
+                        eprintln!("Ошибка обновления цены: {e}");
+                        return false;
+                    }
+
+                    if let Err(e) = tx.commit().await {
+                        eprintln!("Ошибка сохранения транзакции: {e}");
+                        return false;
+                    }
+
+                    true
                 });
 
                 if ok {
