@@ -1,7 +1,8 @@
-
+import { useEffect, useState } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 
 import { useAuth } from "./context/AuthContext";
+import { SnowOverlay } from "./components/SnowOverlay";
 
 import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
@@ -9,8 +10,25 @@ import HomePage from "./pages/HomePage";
 import ProtectedRoute from "./components/auth/ProtectedRoute";
 import TitleBar from "./components/TitleBar";
 
+export const SNOW_TOGGLE_EVENT = "fe:toggle-snow";
+
 function App() {
   const { user, loading } = useAuth();
+  const [snowEnabled, setSnowEnabled] = useState<boolean>(() => {
+    return localStorage.getItem("fe-snow") === "true";
+  });
+
+  useEffect(() => {
+    localStorage.setItem("fe-snow", String(snowEnabled));
+  }, [snowEnabled]);
+
+  useEffect(() => {
+    const handleToggle = () => {
+      setSnowEnabled((prev) => !prev);
+    };
+    window.addEventListener(SNOW_TOGGLE_EVENT, handleToggle);
+    return () => window.removeEventListener(SNOW_TOGGLE_EVENT, handleToggle);
+  }, []);
 
   if (loading) {
     return <p>Загрузка fairEye...</p>;
@@ -19,6 +37,7 @@ function App() {
   return (
     <div className="app-shell">
       <TitleBar />
+      <SnowOverlay enabled={snowEnabled} />
 
       <div className="app-content">
         <Routes>

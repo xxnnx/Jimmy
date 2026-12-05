@@ -5,7 +5,7 @@ use tauri::Manager;
 
 #[tauri::command]
 fn greet(name: &str) -> String {
-    format!("Привет, {}! Rust успешно работает!", name)
+    format!("Rust работает! {}", name)
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
