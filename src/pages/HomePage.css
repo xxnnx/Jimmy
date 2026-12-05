@@ -124,6 +124,14 @@
   border-right: 1px solid var(--glass-border);
 }
 
+.fe-sidebar-actions {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
 .fe-sidebar-nav {
   margin-top: 4px;
   display: flex;
@@ -192,8 +200,8 @@
   border-radius: 999px;
 }
 
+.fe-snow-btn,
 .fe-theme-btn {
-  margin-top: auto;
   width: 38px;
   height: 38px;
   display: grid;
@@ -206,24 +214,31 @@
   cursor: pointer;
   transition:
     color 0.2s ease,
+    background-color 0.2s ease,
     transform 0.16s ease;
 }
 
+.fe-snow-btn:hover,
 .fe-theme-btn:hover {
   color: var(--white);
-  background: transparent;
-  border: none;
+  background: var(--hover-bg);
 }
 
+.fe-snow-btn:active,
 .fe-theme-btn:active {
   transform: scale(0.97);
-  background: transparent;
-  border: none;
 }
 
+.fe-snow-btn.is-active {
+  color: #7dd3fc;
+  background: rgba(125, 211, 252, 0.12);
+}
+
+.fe-snow-icon,
 .fe-theme-icon {
   width: 16px;
   height: 16px;
+  flex-shrink: 0;
 }
 
 .fe-main-col {
