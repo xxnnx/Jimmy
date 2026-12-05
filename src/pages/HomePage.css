@@ -811,7 +811,7 @@
   padding-top: 8px;
   border-top: 1px solid var(--divider);
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
   gap: 8px;
 }
@@ -827,13 +827,33 @@
   color: var(--muted);
 }
 
+.fe-product-price-row {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+
 .fe-product-price {
   font-size: 15px;
   font-weight: 700;
   line-height: 1.15;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
-  color: var(--white);
+  color: var(--text-h);
+  white-space: nowrap;
+}
+
+.fe-product-old-price {
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  text-decoration: line-through;
+  text-decoration-thickness: 1.2px;
+  opacity: 0.78;
+  white-space: nowrap;
 }
 
 .fe-product-target {
@@ -844,6 +864,8 @@
   background: var(--pill-bg);
   border: 1px solid var(--pill-border);
   border-radius: 7px;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 @media (prefers-reduced-motion: reduce) {

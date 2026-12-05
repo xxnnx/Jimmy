@@ -28,6 +28,7 @@ type Product = {
   store_name: string;
   current_price: number;
   target_price: number | null;
+  previous_price: number | null;
   currency: string;
 };
 

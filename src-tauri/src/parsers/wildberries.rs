@@ -66,7 +66,6 @@ pub async fn parse_product(app: &AppHandle, url: &str) -> Result<ParsedProduct, 
     let tx_nav = tx.clone();
     let tx_load = tx.clone();
 
-    // Выполняется ДО скриптов WB: перехватывает собственный API-ответ карточки товара
     let init_script = r#"
 (function() {
   if (!location.hostname.includes("wildberries")) return;
@@ -138,7 +137,6 @@ pub async fn parse_product(app: &AppHandle, url: &str) -> Result<ParsedProduct, 
 "#
     .replace("__NM_ID__", &nm_id.to_string());
 
-    // Выполняется после загрузки страницы: ждёт перехваченный JSON или аккуратно читает DOM
     let page_script = r#"
 (async function() {
   if (window.__wbParserRunning) return;
@@ -166,7 +164,6 @@ pub async fn parse_product(app: &AppHandle, url: &str) -> Result<ParsedProduct, 
     await sleep(350);
   }
 
-  // Запасной вариант по DOM (рейтинг вроде "4,9" игнорируется)
   const getRealTitle = () => {
     const prioritySelectors = [
       '[class*="productTitle"]',
