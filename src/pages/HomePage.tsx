@@ -157,6 +157,16 @@ export default function HomePage() {
     x: 0,
     y: 0,
   });
+  const [snowActive, setSnowActive] = useState<boolean>(() => {
+    return localStorage.getItem("fe-snow") === "true";
+  });
+    
+  const handleToggleSnow = () => {
+    const next = !snowActive;
+    setSnowActive(next);
+    localStorage.setItem("fe-snow", String(next));
+    window.dispatchEvent(new Event("fe:toggle-snow"));
+  };
 
   async function loadData() {
     try {
@@ -407,6 +417,25 @@ export default function HomePage() {
           </button>
         </nav>
 
+        <button
+          type="button"
+          className={`fe-snow-btn ${snowActive ? "is-active" : ""}`}
+          onClick={handleToggleSnow}
+          title={snowActive ? "Выключить снег" : "Включить снег"}
+          aria-label={snowActive ? "Выключить снег" : "Включить снег"}
+          aria-pressed={snowActive}
+        >
+          <svg viewBox="0 0 16 16" fill="none" className="fe-snow-icon" aria-hidden="true">
+            <path
+              d="M8 1.5v13M2.4 4.75l11.2 6.5M13.6 4.75l-11.2 6.5M6.3 3.2 8 4.8l1.7-1.6M6.3 12.8 8 11.2l1.7 1.6M3.1 6.7l2.2.6-.6 2.2M12.9 6.7l-2.2.6.6 2.2M3.1 9.3l2.2-.6-.6-2.2M12.9 9.3l-2.2-.6.6-2.2"
+              stroke="currentColor"
+              strokeWidth="1.25"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </button>
+        
         <button
           type="button"
           className="fe-theme-btn"
