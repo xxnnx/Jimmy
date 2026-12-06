@@ -180,7 +180,7 @@
 }
 
 .fe-nav-item.is-active .fe-nav-icon {
-  color: var(--red);
+  color: var(--white);
 }
 
 .fe-nav-badge {
@@ -196,7 +196,7 @@
   font-weight: 700;
   line-height: 1;
   color: #f5f5f7;
-  background: var(--red);
+  background: #282830;
   border-radius: 999px;
 }
 
