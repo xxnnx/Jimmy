@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import type { FormEvent } from "react";
 
 export type PriceHistoryPoint = {
   id: number;
@@ -27,6 +28,7 @@ type Props = {
   error: string;
   onClose: () => void;
   onOpenExternal: (url: string) => void;
+  onSaveTargetPrice: (id: number, targetPrice: number | null) => Promise<void>;
 };
 
 function formatPrice(kopecks: number, currency: string) {
@@ -51,23 +53,21 @@ function formatDateTime(raw: string) {
 
 function PriceChart({
   history,
+  targetPrice,
   currency,
 }: {
   history: PriceHistoryPoint[];
+  targetPrice: number | null;
   currency: string;
 }) {
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
 
   if (history.length === 0) {
-    return (
-      <div className="fe-chart-empty">
-        История цен пока пуста.
-      </div>
-    );
+    return <div className="fe-chart-empty">История цен пока пуста.</div>;
   }
 
   const width = 560;
-  const height = 186;
+  const height = 192;
   const padLeft = 78;
   const padRight = 18;
   const padTop = 20;
@@ -76,21 +76,32 @@ function PriceChart({
   const plotH = height - padTop - padBottom;
 
   const prices = history.map((h) => h.price);
-  const minP = Math.min(...prices);
-  const maxP = Math.max(...prices);
+  const hasTarget = targetPrice !== null && targetPrice > 0;
+  const scaleValues = hasTarget ? [...prices, targetPrice] : prices;
+
+  const minP = Math.min(...scaleValues);
+  const maxP = Math.max(...scaleValues);
   const isFlat = minP === maxP;
+
+  const valueToY = (val: number) =>
+    isFlat ? padTop + plotH / 2 : padTop + ((maxP - val) / (maxP - minP)) * plotH;
 
   const points = history.map((point, idx) => {
     const x =
       history.length === 1
         ? padLeft + plotW / 2
         : padLeft + (idx / (history.length - 1)) * plotW;
-    const y = isFlat
-      ? padTop + plotH / 2
-      : padTop + ((maxP - point.price) / (maxP - minP)) * plotH;
-
+    const y = valueToY(point.price);
     return { x, y, point };
   });
+
+  const targetY = hasTarget ? valueToY(targetPrice) : null;
+  const targetLabelY =
+    targetY !== null
+      ? targetY < padTop + 16
+        ? targetY + 13
+        : targetY - 5
+      : null;
 
   const linePath =
     points.length > 1
@@ -117,7 +128,15 @@ function PriceChart({
   return (
     <div className="fe-chart-wrap">
       <div className="fe-chart-header">
-        <span className="fe-chart-title">График изменения цены</span>
+        <div className="fe-chart-legend">
+          <span className="fe-chart-title">График цены</span>
+          {hasTarget && (
+            <span className="fe-chart-target-badge">
+              Цель: {formatPrice(targetPrice, currency)}
+            </span>
+          )}
+        </div>
+
         {activePoint && (
           <span className="fe-chart-hover-info">
             {formatPrice(activePoint.point.price, currency)} ·{" "}
@@ -166,6 +185,26 @@ function PriceChart({
           className={`fe-chart-line ${points.length === 1 ? "is-single" : ""}`}
         />
 
+        {targetY !== null && targetLabelY !== null && (
+          <g>
+            <line
+              x1={padLeft}
+              y1={targetY}
+              x2={padLeft + plotW}
+              y2={targetY}
+              className="fe-chart-target-line"
+            />
+            <text
+              x={padLeft + plotW}
+              y={targetLabelY}
+              textAnchor="end"
+              className="fe-chart-target-label"
+            >
+              Цель {formatPrice(targetPrice!, currency)}
+            </text>
+          </g>
+        )}
+
         {activePoint && (
           <line
             x1={activePoint.x}
@@ -210,11 +249,11 @@ function PriceChart({
         )}
       </svg>
 
-        {history.length === 1 && (
-            <p className="fe-chart-note">
-            Цена пока не менялась — после первого изменения здесь построится график динамики.
-            </p>
-        )}
+      {history.length === 1 && (
+        <p className="fe-chart-note">
+          Цена пока не менялась — после первого изменения здесь построится линия динамики.
+        </p>
+      )}
     </div>
   );
 }
@@ -225,8 +264,76 @@ export default function ProductDetailsModal({
   error,
   onClose,
   onOpenExternal,
+  onSaveTargetPrice,
 }: Props) {
   const [imgBroken, setImgBroken] = useState(false);
+  const [isEditingTarget, setIsEditingTarget] = useState(false);
+  const [targetInput, setTargetInput] = useState("");
+  const [savingTarget, setSavingTarget] = useState(false);
+  const [targetError, setTargetError] = useState("");
+
+  useEffect(() => {
+    if (details?.target_price != null) {
+      setTargetInput(String(details.target_price / 100));
+    } else {
+      setTargetInput("");
+    }
+    setIsEditingTarget(false);
+    setTargetError("");
+    setImgBroken(false);
+  }, [details?.id, details?.target_price]);
+
+  function openTargetEditor() {
+    if (!details) return;
+    setTargetInput(
+      details.target_price != null ? String(details.target_price / 100) : ""
+    );
+    setTargetError("");
+    setIsEditingTarget(true);
+  }
+
+  async function handleTargetSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!details) return;
+    setTargetError("");
+
+    const normalized = targetInput.trim().replace(/\s+/g, "").replace(",", ".");
+    let kopecks: number | null = null;
+
+    if (normalized !== "") {
+      const rubles = Number(normalized);
+      if (!Number.isFinite(rubles) || rubles <= 0) {
+        setTargetError("Укажи цену больше 0");
+        return;
+      }
+      kopecks = Math.round(rubles * 100);
+    }
+
+    try {
+      setSavingTarget(true);
+      await onSaveTargetPrice(details.id, kopecks);
+      setIsEditingTarget(false);
+    } catch (err) {
+      setTargetError(String(err));
+    } finally {
+      setSavingTarget(false);
+    }
+  }
+
+  async function handleClearTarget() {
+    if (!details) return;
+    setTargetError("");
+    try {
+      setSavingTarget(true);
+      await onSaveTargetPrice(details.id, null);
+      setTargetInput("");
+      setIsEditingTarget(false);
+    } catch (err) {
+      setTargetError(String(err));
+    } finally {
+      setSavingTarget(false);
+    }
+  }
 
   const historyNewestFirst = details
     ? details.history
@@ -313,13 +420,152 @@ export default function ProductDetailsModal({
                   </span>
                 </div>
               </div>
+
+              <div className="fe-target-box">
+                {isEditingTarget ? (
+                  <form className="fe-target-edit-box" onSubmit={handleTargetSubmit}>
+                    <span className="fe-target-box-label">
+                      Целевая цена ({details.currency === "RUB" ? "₽" : details.currency})
+                    </span>
+
+                    <div className="fe-target-inline-row">
+                      <input
+                        type="text"
+                        inputMode="decimal"
+                        placeholder="Например, 35000"
+                        value={targetInput}
+                        onChange={(e) => setTargetInput(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Escape") {
+                            e.stopPropagation();
+                            setIsEditingTarget(false);
+                            setTargetError("");
+                          }
+                        }}
+                        autoFocus
+                      />
+
+                      <button
+                        type="submit"
+                        className="fe-target-icon-btn is-save"
+                        disabled={savingTarget}
+                        title="Сохранить"
+                        aria-label="Сохранить"
+                      >
+                        <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                          <path
+                            d="M3.5 8.5 6.5 11.5 12.5 4.5"
+                            stroke="currentColor"
+                            strokeWidth="1.6"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          />
+                        </svg>
+                      </button>
+
+                      <button
+                        type="button"
+                        className="fe-target-icon-btn"
+                        onClick={() => {
+                          setIsEditingTarget(false);
+                          setTargetError("");
+                        }}
+                        disabled={savingTarget}
+                        title="Отмена"
+                        aria-label="Отмена"
+                      >
+                        <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                          <path
+                            d="M4 4l8 8M12 4l-8 8"
+                            stroke="currentColor"
+                            strokeWidth="1.5"
+                            strokeLinecap="round"
+                          />
+                        </svg>
+                      </button>
+                    </div>
+
+                    {targetError ? (
+                      <span className="fe-target-error">{targetError}</span>
+                    ) : (
+                      details.target_price !== null && (
+                        <button
+                          type="button"
+                          className="fe-target-reset-link"
+                          onClick={handleClearTarget}
+                          disabled={savingTarget}
+                        >
+                          Сбросить цель
+                        </button>
+                      )
+                    )}
+                  </form>
+                ) : details.target_price !== null ? (
+                  <div className="fe-target-filled-box">
+                    <span className="fe-target-box-label">Целевая цена</span>
+
+                    <div className="fe-target-value-row">
+                      <span className="fe-target-price-val">
+                        {formatPrice(details.target_price, details.currency)}
+                      </span>
+
+                      <button
+                        type="button"
+                        className="fe-target-edit-btn"
+                        onClick={openTargetEditor}
+                        title="Изменить целевую цену"
+                        aria-label="Изменить целевую цену"
+                      >
+                        <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                          <path
+                            d="M11.5 2.5a1.414 1.414 0 0 1 2 2L5.25 12.75 2 13.5l.75-3.25L11.5 2.5Z"
+                            stroke="currentColor"
+                            strokeWidth="1.35"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          />
+                        </svg>
+                      </button>
+                    </div>
+
+                    {details.current_price <= details.target_price && (
+                      <span className="fe-target-reached">Цель достигнута</span>
+                    )}
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    className="fe-target-empty-btn"
+                    onClick={openTargetEditor}
+                  >
+                    <svg
+                      viewBox="0 0 24 24"
+                      className="fe-target-plus-icon"
+                      fill="none"
+                      aria-hidden="true"
+                    >
+                      <path
+                        d="M12 5v14M5 12h14"
+                        stroke="currentColor"
+                        strokeWidth="1.9"
+                        strokeLinecap="round"
+                      />
+                    </svg>
+                    <span>Задайте целевую цену</span>
+                  </button>
+                )}
+              </div>
             </div>
 
-            <PriceChart history={details.history} currency={details.currency} />
+            <PriceChart
+              history={details.history}
+              targetPrice={details.target_price}
+              currency={details.currency}
+            />
 
             <div className="fe-history-section">
               <div className="fe-history-head">
-                <span>История проверок</span>
+                <span>История изменений</span>
                 <span className="fe-home-count">{details.history.length}</span>
               </div>
 
@@ -334,10 +580,6 @@ export default function ProductDetailsModal({
                       {row.delta === null ? (
                         <span className="fe-history-delta is-neutral">
                           первый замер
-                        </span>
-                      ) : row.delta === 0 ? (
-                        <span className="fe-history-delta is-neutral">
-                          без изменений
                         </span>
                       ) : row.delta < 0 ? (
                         <span className="fe-history-delta is-down">

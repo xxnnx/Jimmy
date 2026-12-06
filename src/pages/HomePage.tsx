@@ -193,6 +193,16 @@ export default function HomePage() {
     setSelectedDetails(null);
     setDetailsError("");
   }
+  async function handleSaveTargetPrice(id: number, targetPrice: number | null) {
+    await invoke("set_target_price", { id, targetPrice });
+
+    setProducts((prev) =>
+      prev.map((p) => (p.id === id ? { ...p, target_price: targetPrice } : p))
+    );
+    setSelectedDetails((prev) =>
+      prev && prev.id === id ? { ...prev, target_price: targetPrice } : prev
+    );
+  }
 
   async function loadData() {
     try {
@@ -815,6 +825,7 @@ export default function HomePage() {
           error={detailsError}
           onClose={closeProductDetails}
           onOpenExternal={(url) => openUrl(url)}
+          onSaveTargetPrice={handleSaveTargetPrice}
         />
       )}
     </main>

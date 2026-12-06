@@ -521,7 +521,7 @@ pub async fn get_product_details(id: i64, pool: State<'_, SqlitePool>,) -> Resul
         .await
         .map_err(|e| e.to_string())?;
     }
-    
+
     let mut filtered_history: Vec<PriceHistoryPoint> = Vec::with_capacity(history.len());
         for point in history {
             let same_as_prev = filtered_history
@@ -551,4 +551,38 @@ pub async fn get_product_details(id: i64, pool: State<'_, SqlitePool>,) -> Resul
             max_price,
             history: filtered_history,
         })
+}
+
+#[tauri::command]
+pub async fn set_target_price(id: i64, target_price: Option<i64>, pool: State<'_, SqlitePool>,) -> Result<(), String> {
+    let pool = pool.inner();
+
+    let (user_id,) = sqlx::query_as::<_, (i64,)>(
+        "SELECT user_id FROM sessions LIMIT 1"
+    )
+    .fetch_optional(pool)
+    .await
+    .map_err(|e| e.to_string())?
+    .ok_or("Сначала войди в аккаунт")?;
+
+    if let Some(price) = target_price {
+        if price <= 0 { return Err("Целевая цена должна быть больше 0".into()); }
+    }
+
+    let result = sqlx::query(
+        "UPDATE products
+         SET target_price = ?,
+             updated_at = datetime('now')
+         WHERE id = ? AND user_id = ?"
+    )
+    .bind(target_price)
+    .bind(id)
+    .bind(user_id)
+    .execute(pool)
+    .await
+    .map_err(|e| e.to_string())?;
+
+    if result.rows_affected() == 0 { return Err("Товар не найден".into()); }
+
+    Ok(())
 }
