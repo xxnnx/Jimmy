@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import ProductDetailsModal, { type ProductDetails } from "./ProductDetailsModal";
 import type { PointerEvent, FormEvent } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { useAuth } from "../context/AuthContext";
@@ -149,6 +150,10 @@ export default function HomePage() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [deletingId, setDeletingId] = useState<number | null>(null);
+  const [selectedDetails, setSelectedDetails] = useState<ProductDetails | null>(null);
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const [detailsLoading, setDetailsLoading] = useState(false);
+  const [detailsError, setDetailsError] = useState("");
 
   const [refreshStatus, setRefreshStatus] = useState<RefreshStatus | null>(null);
   const [countdown, setCountdown] = useState("--:--");
@@ -167,6 +172,37 @@ export default function HomePage() {
     localStorage.setItem("fe-snow", String(next));
     window.dispatchEvent(new Event("fe:toggle-snow"));
   };
+
+  async function openProductDetails(id: number) {
+    setDetailsOpen(true);
+    setDetailsLoading(true);
+    setDetailsError("");
+    setSelectedDetails(null);
+    try {
+      const data = await invoke<ProductDetails>("get_product_details", { id });
+      setSelectedDetails(data);
+    } catch (err) {
+      setDetailsError(String(err));
+    } finally {
+      setDetailsLoading(false);
+    }
+  }
+
+  function closeProductDetails() {
+    setDetailsOpen(false);
+    setSelectedDetails(null);
+    setDetailsError("");
+  }
+  async function handleSaveTargetPrice(id: number, targetPrice: number | null) {
+    await invoke("set_target_price", { id, targetPrice });
+
+    setProducts((prev) =>
+      prev.map((p) => (p.id === id ? { ...p, target_price: targetPrice } : p))
+    );
+    setSelectedDetails((prev) =>
+      prev && prev.id === id ? { ...prev, target_price: targetPrice } : prev
+    );
+  }
 
   async function loadData() {
     try {
@@ -666,7 +702,7 @@ export default function HomePage() {
                         </div>
                       </div>
 
-                      <h3 className="fe-product-title" title={product.name}>
+                      <h3 className="fe-product-title" title={product.name} onClick={() => openProductDetails(product.id)}>
                         {product.name}
                       </h3>
 
@@ -781,6 +817,16 @@ export default function HomePage() {
             </form>
           </div>
         </div>
+      )}
+      {detailsOpen && (
+        <ProductDetailsModal
+          details={selectedDetails}
+          loading={detailsLoading}
+          error={detailsError}
+          onClose={closeProductDetails}
+          onOpenExternal={(url) => openUrl(url)}
+          onSaveTargetPrice={handleSaveTargetPrice}
+        />
       )}
     </main>
   );
