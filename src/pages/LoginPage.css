@@ -18,3 +18,98 @@
 .login-page .fe-status {
   animation: feStatusIn 0.2s ease both;
 }
+
+.fe-quick-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.fe-quick-caption {
+  font-size: 11px;
+  font-weight: 600;
+  color: rgba(245, 245, 247, 0.55);
+}
+
+.fe-quick-card {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  cursor: pointer;
+  transition:
+    background-color 0.16s ease,
+    border-color 0.16s ease,
+    transform 0.14s ease;
+}
+
+.fe-quick-card:hover {
+  background: rgba(255, 255, 255, 0.07);
+  border-color: rgba(225, 29, 72, 0.5);
+  transform: translateY(-1px);
+}
+
+.fe-quick-card:active {
+  transform: scale(0.99);
+}
+
+.fe-quick-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  font-size: 14px;
+  font-weight: 700;
+  color: #f5f5f7;
+  background: #e11d48;
+}
+
+.fe-quick-meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.fe-quick-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: #f5f5f7;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fe-quick-sub {
+  font-size: 11px;
+  color: rgba(245, 245, 247, 0.55);
+}
+
+.fe-quick-forget {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  font-size: 16px;
+  line-height: 1;
+  color: rgba(245, 245, 247, 0.45);
+  background: transparent;
+  border: none;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.fe-quick-forget:hover {
+  color: #e11d48;
+  background: rgba(225, 29, 72, 0.14);
+}
