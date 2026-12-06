@@ -43,6 +43,9 @@ pub fn run() {
             commands::products::check_prices_now,
             commands::products::get_product_details,
             commands::products::set_target_price,
+            commands::auth::get_last_account,
+            commands::auth::quick_login,
+            commands::auth::forget_last_account,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
