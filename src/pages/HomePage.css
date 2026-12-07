@@ -1014,10 +1014,11 @@
 }
 
 .fe-refresh-btn {
-  padding: 5px 12px;
-  font: inherit;
-  font-size: 11.5px;
-  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
   color: var(--white);
   background: var(--glass-bg);
   border: 1px solid var(--glass-border);
@@ -1038,9 +1039,17 @@
   transform: scale(0.97);
 }
 
-.fe-refresh-btn:disabled {
-  opacity: 0.45;
-  cursor: default;
+.fe-refresh-btn:disabled svg {
+  animation: fe-spin 0.9s linear infinite;
+}
+
+@keyframes fe-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .fe-snow-canvas {
