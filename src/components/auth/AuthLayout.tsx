@@ -5,7 +5,7 @@ import "./AuthLayout.css";
 function BrandWordmark() {
   return (
     <span>
-      fair<span>eye</span>
+      Джимми
     </span>
   );
 }

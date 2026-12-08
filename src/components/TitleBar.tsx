@@ -22,7 +22,7 @@ export default function TitleBar() {
           }
         }}
       >
-        <span className="titlebar-logo">fairEye</span>
+        <span className="titlebar-logo">Джимми</span>
       </div>
 
       <div className="titlebar-controls">
