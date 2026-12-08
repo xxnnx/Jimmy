@@ -17,6 +17,7 @@ type AuthContextType = {
   user: User | null;
   loading: boolean;
   login: (username: string, password: string) => Promise<void>;
+  quickLogin: (userId: number) => Promise<void>;
   register: (
     username: string,
     email: string,
@@ -56,6 +57,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser({ id, username });
   }
 
+  async function quickLogin(userId: number) {
+    const [id, username] = await invoke<[number, string]>("quick_login", {
+      userId,
+    });
+    setUser({ id, username });
+  }
+
   async function register(
     username: string,
     email: string,
@@ -69,14 +77,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await invoke("logout");
     } finally {
       setUser(null);
-      localStorage.setItem("fe-theme", "dark");
-      document.documentElement.setAttribute("data-theme", "dark");
+      // localStorage.setItem("fe-theme", "dark");
+      // document.documentElement.setAttribute("data-theme", "dark");
     }
   }
 
   return (
     <AuthContext.Provider
-      value={{ user, loading, login, register, logout }}
+      value={{ user, loading, login, quickLogin, register, logout }}
     >
       {children}
     </AuthContext.Provider>
