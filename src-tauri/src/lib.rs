@@ -43,6 +43,7 @@ pub fn run() {
             commands::products::check_prices_now,
             commands::products::get_product_details,
             commands::products::set_target_price,
+            commands::products::toggle_pin_product,
             commands::auth::get_last_account,
             commands::auth::quick_login,
             commands::auth::forget_last_account,

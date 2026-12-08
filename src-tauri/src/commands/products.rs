@@ -105,6 +105,7 @@ pub struct Product {
     pub target_price: Option<i64>,
     pub currency: String,
     pub previous_price: Option<i64>,
+    pub is_pinned: bool,
 }
 
 #[tauri::command]
@@ -112,6 +113,7 @@ pub async fn get_products(
     pool: State<'_, SqlitePool>,
 ) -> Result<Vec<Product>, String> {
     let pool = pool.inner();
+    ensure_pinned_column(pool).await?;
 
     let (user_id,) = sqlx::query_as::<_, (i64,)>(
         "SELECT user_id FROM sessions LIMIT 1"
@@ -129,6 +131,7 @@ pub async fn get_products(
             s.name AS store_name,
             p.current_price,
             p.target_price,
+            p.is_pinned,
             p.currency,
             (
                 SELECT ph.price
@@ -140,7 +143,7 @@ pub async fn get_products(
         FROM products p
         JOIN stores s ON s.id = p.store_id
         WHERE p.user_id = ?
-        ORDER BY p.created_at DESC"
+        ORDER BY p.is_pinned DESC, p.created_at DESC"
     )
     .bind(user_id)
     .fetch_all(pool)
@@ -585,4 +588,85 @@ pub async fn set_target_price(id: i64, target_price: Option<i64>, pool: State<'_
     if result.rows_affected() == 0 { return Err("Товар не найден".into()); }
 
     Ok(())
+}
+
+async fn ensure_pinned_column(pool: &SqlitePool) -> Result<(), String> {
+    let has_col = sqlx::query_as::<_, (i64, String)>(
+        "SELECT cid, name FROM pragma_table_info('products') WHERE name = 'is_pinned'"
+    )
+    .fetch_optional(pool)
+    .await
+    .map_err(|e| e.to_string())?
+    .is_some();
+
+    if !has_col {
+        sqlx::query(
+            "ALTER TABLE products ADD COLUMN is_pinned INTEGER NOT NULL DEFAULT 0"
+        )
+        .execute(pool)
+        .await
+        .map_err(|e| e.to_string())?;
+    }
+
+    Ok(())
+}
+
+const MAX_PINNED_PRODUCTS: i64 = 3;
+
+#[tauri::command]
+pub async fn toggle_pin_product(
+    id: i64,
+    pool: State<'_, SqlitePool>,
+) -> Result<bool, String> {
+    let pool = pool.inner();
+    ensure_pinned_column(pool).await?;
+
+    let (user_id,) = sqlx::query_as::<_, (i64,)>(
+        "SELECT user_id FROM sessions LIMIT 1"
+    )
+    .fetch_optional(pool)
+    .await
+    .map_err(|e| e.to_string())?
+    .ok_or("Сначала войди в аккаунт")?;
+
+    let current = sqlx::query_as::<_, (bool,)>(
+        "SELECT is_pinned FROM products WHERE id = ? AND user_id = ?"
+    )
+    .bind(id)
+    .bind(user_id)
+    .fetch_optional(pool)
+    .await
+    .map_err(|e| e.to_string())?
+    .ok_or("Товар не найден")?;
+
+    let next = !current.0;
+
+    if next {
+        let (pinned_count,) = sqlx::query_as::<_, (i64,)>(
+            "SELECT COUNT(*) FROM products WHERE user_id = ? AND is_pinned = 1"
+        )
+        .bind(user_id)
+        .fetch_one(pool)
+        .await
+        .map_err(|e| e.to_string())?;
+
+        if pinned_count >= MAX_PINNED_PRODUCTS {
+            return Err("Можно закрепить максимум 3 товара".into());
+        }
+    }
+
+    sqlx::query(
+        "UPDATE products
+         SET is_pinned = ?,
+             updated_at = datetime('now')
+         WHERE id = ? AND user_id = ?"
+    )
+    .bind(next)
+    .bind(id)
+    .bind(user_id)
+    .execute(pool)
+    .await
+    .map_err(|e| e.to_string())?;
+
+    Ok(next)
 }
