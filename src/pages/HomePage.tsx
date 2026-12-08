@@ -7,6 +7,7 @@ import "./HomePage.css";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { listen } from "@tauri-apps/api/event";
 import { PromoChartBg } from "../components/PromoChartBg";
+import SettingsSection from "../components/SettingsSection";
 
 type Store = {
   id: number;
@@ -34,7 +35,7 @@ type Product = {
   currency: string;
 };
 
-type NavTab = "overview" | "stores";
+type NavTab = "overview" | "stores" | "settings";
 type ThemeMode = "dark" | "light";
 
 function EyeLogo({ pupilOffset }: { pupilOffset: { x: number; y: number } }) {
@@ -143,7 +144,10 @@ export default function HomePage() {
   const { user, logout } = useAuth();
 
   const [activeTab, setActiveTab] = useState<NavTab>("overview");
-  const [theme, setTheme] = useState<ThemeMode>("dark");
+
+ const [theme, setTheme] = useState<ThemeMode>(() =>
+    localStorage.getItem("fe-theme") === "light" ? "light" : "dark"
+  );
   const [stores, setStores] = useState<Store[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -456,74 +460,35 @@ export default function HomePage() {
         </nav>
 
         <div className="fe-sidebar-actions">
-          <button
+            <button
             type="button"
-            className={`fe-snow-btn ${snowActive ? "is-active" : ""}`}
-            onClick={handleToggleSnow}
-            title={snowActive ? "Выключить снег" : "Включить снег"}
-            aria-label={snowActive ? "Выключить снег" : "Включить снег"}
-            aria-pressed={snowActive}
+            className={`fe-nav-item fe-settings-nav-btn ${
+              activeTab === "settings" ? "is-active" : ""
+            }`}
+            onClick={() => setActiveTab("settings")}
+            title="Настройки"
+            aria-label="Настройки"
           >
             <svg
               viewBox="0 0 16 16"
+              className="fe-nav-icon"
               fill="none"
-              className="fe-snow-icon"
               aria-hidden="true"
             >
               <path
-                d="M8 1.5v13M2.4 4.75l11.2 6.5M13.6 4.75l-11.2 6.5M6.3 3.2 8 4.8l1.7-1.6M6.3 12.8 8 11.2l1.7 1.6M3.1 6.7l2.2.6-.6 2.2M12.9 6.7l-2.2.6.6 2.2M3.1 9.3l2.2-.6-.6-2.2M12.9 9.3l-2.2-.6.6-2.2"
+                d="M6.6 2.2h2.8l.4 1.5c.4.14.78.36 1.12.64l1.48-.44 1.4 2.42-1.08 1.06c.05.41.05.83 0 1.24l1.08 1.06-1.4 2.42-1.48-.44c-.34.28-.72.5-1.12.64l-.4 1.5H6.6l-.4-1.5a4.6 4.6 0 0 1-1.12-.64l-1.48.44-1.4-2.42 1.08-1.06a4.7 4.7 0 0 1 0-1.24L2.2 6.32 3.6 3.9l1.48.44c.34-.28.72-.5 1.12-.64l.4-1.5Z"
                 stroke="currentColor"
                 strokeWidth="1.25"
-                strokeLinecap="round"
                 strokeLinejoin="round"
               />
+              <circle
+                cx="8"
+                cy="8"
+                r="1.9"
+                stroke="currentColor"
+                strokeWidth="1.25"
+              />
             </svg>
-          </button>
-
-          <button
-            type="button"
-            className="fe-theme-btn"
-            onClick={toggleTheme}
-            title={theme === "dark" ? "Светлая тема" : "Тёмная тема"}
-            aria-label={theme === "dark" ? "Светлая тема" : "Тёмная тема"}
-          >
-            {theme === "dark" ? (
-              <svg
-                viewBox="0 0 16 16"
-                className="fe-theme-icon"
-                fill="none"
-                aria-hidden="true"
-              >
-                <path
-                  d="M13.2 10.4A5.6 5.6 0 0 1 5.6 2.8a5.6 5.6 0 1 0 7.6 7.6Z"
-                  stroke="currentColor"
-                  strokeWidth="1.4"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            ) : (
-              <svg
-                viewBox="0 0 16 16"
-                className="fe-theme-icon"
-                fill="none"
-                aria-hidden="true"
-              >
-                <circle
-                  cx="8"
-                  cy="8"
-                  r="3"
-                  stroke="currentColor"
-                  strokeWidth="1.4"
-                />
-                <path
-                  d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M12.6 3.4l-1.1 1.1M4.5 11.5l-1.1 1.1"
-                  stroke="currentColor"
-                  strokeWidth="1.4"
-                  strokeLinecap="round"
-                />
-              </svg>
-            )}
           </button>
         </div>
       </aside>
@@ -533,7 +498,7 @@ export default function HomePage() {
           <div className="fe-home-brand" aria-label="fairEye">
             <EyeLogo pupilOffset={pupilOffset} />
             <span key={activeTab} className="fe-home-route-tag fe-route-swap">
-              [ {activeTab === "overview" ? "Home" : "Stores"} ]
+              [ {activeTab === "overview" ? "Home" : activeTab === "stores" ? "Stores" : "Settings"} ]
             </span>
           </div>
 
@@ -779,6 +744,15 @@ export default function HomePage() {
                 </div>
               )}
             </div>
+          )}
+
+          {activeTab === "settings" && (
+            <SettingsSection
+              theme={theme}
+              onChangeTheme={setTheme}
+              snowEnabled={snowActive}
+              onToggleSnow={handleToggleSnow}
+            />
           )}
         </section>
       </div>
