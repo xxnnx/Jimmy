@@ -225,6 +225,7 @@ export default function HomePage() {
 
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
+    localStorage.setItem("fe-theme", theme);
   }, [theme]);
 
   useEffect(() => {
@@ -384,9 +385,9 @@ export default function HomePage() {
     setPupilOffset({ x: 0, y: 0 });
   }
 
-  function toggleTheme() {
-    setTheme((prev) => (prev === "dark" ? "light" : "dark"));
-  }
+  // function toggleTheme() {
+  //   setTheme((prev) => (prev === "dark" ? "light" : "dark"));
+  // }
 
   return (
     <main
@@ -568,7 +569,6 @@ export default function HomePage() {
 
         <section key={activeTab} className="fe-home-content fe-home-enter">
           <div className="fe-home-hero">
-            <h1>Добро пожаловать, {user?.username}!</h1>
           </div>
 
           {activeTab === "overview" && (
@@ -576,7 +576,7 @@ export default function HomePage() {
               {error && !isModalOpen && (
                 <p className="fe-home-error">{error}</p>
               )}
-
+              <h1>Добро пожаловать, {user?.username}!</h1>
               <div className="fe-promo-banner">
                 <PromoChartBg />
                 <div className="fe-promo-visual">

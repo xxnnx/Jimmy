@@ -77,8 +77,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await invoke("logout");
     } finally {
       setUser(null);
-      localStorage.setItem("fe-theme", "dark");
-      document.documentElement.setAttribute("data-theme", "dark");
+      // localStorage.setItem("fe-theme", "dark");
+      // document.documentElement.setAttribute("data-theme", "dark");
     }
   }
 
