@@ -561,7 +561,6 @@ export default function HomePage() {
                   strokeLinejoin="round"
                 />
               </svg>
-              <span>Выйти</span>
             </button>
           </div>
         </header>
@@ -617,7 +616,7 @@ export default function HomePage() {
 
               <div className="fe-products-head">
                 <div className="fe-home-stores-head">
-                  <h2>Мои товары</h2>
+                  <h2>Отслеживаемые товары</h2>
                   <span className="fe-home-count">{products.length}</span>
                 </div>
 
