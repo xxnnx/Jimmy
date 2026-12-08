@@ -209,3 +209,61 @@ pub async fn forget_last_account(
 
     Ok(())
 }
+
+#[tauri::command]
+pub async fn change_password(
+    current_password: String,
+    new_password: String,
+    pool: State<'_, SqlitePool>,
+) -> Result<(), String> {
+    if current_password.is_empty() || new_password.is_empty() {
+        return Err("Заполни все поля".into());
+    }
+
+    if new_password.len() < 8 {
+        return Err("Новый пароль должен содержать минимум 8 символов".into());
+    }
+
+    if current_password == new_password {
+        return Err("Новый пароль должен отличаться от текущего".into());
+    }
+
+    let (user_id,) = sqlx::query_as::<_, (i64,)>(
+        "SELECT user_id FROM sessions LIMIT 1"
+    )
+    .fetch_optional(pool.inner())
+    .await
+    .map_err(|e| e.to_string())?
+    .ok_or("Сначала войди в аккаунт")?;
+
+    let (password_hash,) = sqlx::query_as::<_, (String,)>(
+        "SELECT password_hash FROM users WHERE id = ?"
+    )
+    .bind(user_id)
+    .fetch_optional(pool.inner())
+    .await
+    .map_err(|e| e.to_string())?
+    .ok_or("Пользователь не найден")?;
+
+    let parsed_hash = PasswordHash::new(&password_hash)
+        .map_err(|e| e.to_string())?;
+
+    Argon2::default()
+        .verify_password(current_password.as_bytes(), &parsed_hash)
+        .map_err(|_| "Текущий пароль указан неверно".to_string())?;
+
+    let salt = SaltString::generate(&mut OsRng);
+    let new_hash = Argon2::default()
+        .hash_password(new_password.as_bytes(), &salt)
+        .map_err(|e| e.to_string())?
+        .to_string();
+
+    sqlx::query("UPDATE users SET password_hash = ? WHERE id = ?")
+        .bind(new_hash)
+        .bind(user_id)
+        .execute(pool.inner())
+        .await
+        .map_err(|e| e.to_string())?;
+
+    Ok(())
+}
