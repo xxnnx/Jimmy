@@ -6,6 +6,7 @@ import { useAuth } from "../context/AuthContext";
 import "./HomePage.css";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { listen } from "@tauri-apps/api/event";
+import { PromoChartBg } from "../components/PromoChartBg";
 
 type Store = {
   id: number;
@@ -577,6 +578,7 @@ export default function HomePage() {
               )}
 
               <div className="fe-promo-banner">
+                <PromoChartBg />
                 <div className="fe-promo-visual">
                   <ScannerMark />
                 </div>
