@@ -61,6 +61,19 @@ function EyeLogo({ pupilOffset }: { pupilOffset: { x: number; y: number } }) {
   );
 }
 
+function AlertEyeIcon() {
+  return (
+    <svg viewBox="0 0 64 64" className="fe-toast-eye-svg" aria-hidden="true">
+      <path
+        d="M31 4c4 8 8 14 11 19 3-2 5-4 8-6-2 6-3 10-4 14 5 8 10 15 13 22-9-2-16-2-20-1-2 3-4 6-6 8-2-4-4-7-6-8-8-1-15 0-22 1 5-8 9-15 12-21-3-3-5-6-7-10 5 1 9 2 12 3 3-7 6-14 9-21Z"
+        fill="#e11d48"
+      />
+      <path d="M19 38c6.5-8 19.5-8 26 0-6.5 8-19.5 8-26 0Z" fill="#ffffff"/>
+      <ellipse cx="32" cy="38" rx="2.7" ry="4.4" fill="#050507" />
+    </svg>
+  );
+}
+
 function ScannerMark() {
   return (
     <svg viewBox="0 0 120 120" className="fe-banner-mark" aria-hidden="true">
@@ -298,6 +311,16 @@ export default function HomePage() {
     return () => clearInterval(timer);
   }, [refreshStatus]);
 
+  useEffect(() => {
+    if (!error || isModalOpen) return;
+
+    const timer = setTimeout(() => {
+      setError("");
+    }, 4500);
+
+    return () => clearTimeout(timer);
+  }, [error, isModalOpen]);
+
   async function handleCheckPricesNow() {
     setError("");
     try {
@@ -327,6 +350,7 @@ export default function HomePage() {
 
   function closeAddModal() {
     if (loading) return;
+    setError("");
     setIsModalOpen(false);
   }
 
@@ -553,9 +577,9 @@ export default function HomePage() {
 
           {activeTab === "overview" && (
             <div className="fe-products">
-              {error && !isModalOpen && (
+              {/* {error && !isModalOpen && (
                 <p className="fe-home-error">{error}</p>
-              )}
+              )} */}
               <h1>Добро пожаловать, {user?.username}!</h1>
               <div className="fe-promo-banner">
                 <PromoChartBg />
@@ -929,6 +953,31 @@ export default function HomePage() {
           onOpenExternal={(url) => openUrl(url)}
           onSaveTargetPrice={handleSaveTargetPrice}
         />
+      )}
+
+      {error && !isModalOpen && (
+        <div className="fe-toast" role="alert" aria-live="polite">
+          <div className="fe-toast-icon" aria-hidden="true">
+            <AlertEyeIcon />
+          </div>
+
+          <div className="fe-toast-body">
+            <span className="fe-toast-title">Ошибка</span>
+            <p className="fe-toast-text">{error}</p>
+          </div>
+
+          <button
+            type="button"
+            className="fe-toast-close"
+            onClick={() => setError("")}
+            title="Закрыть"
+            aria-label="Закрыть уведомление"
+          >
+            ×
+          </button>
+
+          <span className="fe-toast-progress" aria-hidden="true" />
+        </div>
       )}
     </main>
   );
