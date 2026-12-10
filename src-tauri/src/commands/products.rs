@@ -457,18 +457,11 @@ pub struct ProductDetails {
     pub history: Vec<PriceHistoryPoint>,
 }
 
-#[tauri::command]
-pub async fn get_product_details(id: i64, pool: State<'_, SqlitePool>,) -> Result<ProductDetails, String> {
-    let pool = pool.inner();
-
-    let (user_id,) = sqlx::query_as::<_, (i64,)>(
-        "SELECT user_id FROM sessions LIMIT 1"
-    )
-    .fetch_optional(pool)
-    .await
-    .map_err(|e| e.to_string())?
-    .ok_or("Сначала войди в аккаунт")?;
-
+async fn fetch_product_details(
+    id: i64,
+    user_id: i64,
+    pool: &SqlitePool,
+) -> Result<ProductDetails, String> {
     let row = sqlx::query_as::<_, (i64, String, String, String, i64, Option<i64>, String, Option<String>, String)>(
         "SELECT
             p.id,
@@ -526,34 +519,143 @@ pub async fn get_product_details(id: i64, pool: State<'_, SqlitePool>,) -> Resul
     }
 
     let mut filtered_history: Vec<PriceHistoryPoint> = Vec::with_capacity(history.len());
-        for point in history {
-            let same_as_prev = filtered_history
-                .last()
-                .map(|prev| prev.price == point.price)
-                .unwrap_or(false);
+    for point in history {
+        let same_as_prev = filtered_history
+            .last()
+            .map(|prev| prev.price == point.price)
+            .unwrap_or(false);
 
-            if !same_as_prev {
-                filtered_history.push(point);
-            }
+        if !same_as_prev {
+            filtered_history.push(point);
         }
+    }
 
-        let min_price = filtered_history.iter().map(|h| h.price).min().unwrap_or(row.4);
-        let max_price = filtered_history.iter().map(|h| h.price).max().unwrap_or(row.4);
+    let min_price = filtered_history.iter().map(|h| h.price).min().unwrap_or(row.4);
+    let max_price = filtered_history.iter().map(|h| h.price).max().unwrap_or(row.4);
 
-        Ok(ProductDetails {
-            id: row.0,
-            name: row.1,
-            url: row.2,
-            store_name: row.3,
-            current_price: row.4,
-            target_price: row.5,
-            currency: row.6,
-            image_url: row.7,
-            created_at: row.8,
-            min_price,
-            max_price,
-            history: filtered_history,
-        })
+    Ok(ProductDetails {
+        id: row.0,
+        name: row.1,
+        url: row.2,
+        store_name: row.3,
+        current_price: row.4,
+        target_price: row.5,
+        currency: row.6,
+        image_url: row.7,
+        created_at: row.8,
+        min_price,
+        max_price,
+        history: filtered_history,
+    })
+}
+
+#[tauri::command]
+pub async fn get_product_details(
+    id: i64,
+    pool: State<'_, SqlitePool>,
+) -> Result<ProductDetails, String> {
+    let pool = pool.inner();
+
+    let (user_id,) = sqlx::query_as::<_, (i64,)>(
+        "SELECT user_id FROM sessions LIMIT 1"
+    )
+    .fetch_optional(pool)
+    .await
+    .map_err(|e| e.to_string())?
+    .ok_or("Сначала войди в аккаунт")?;
+
+    fetch_product_details(id, user_id, pool).await
+}
+
+#[tauri::command]
+pub async fn refresh_product(
+    app: AppHandle,
+    id: i64,
+    pool: State<'_, SqlitePool>,
+) -> Result<ProductDetails, String> {
+    let pool = pool.inner();
+
+    let (user_id,) = sqlx::query_as::<_, (i64,)>(
+        "SELECT user_id FROM sessions LIMIT 1"
+    )
+    .fetch_optional(pool)
+    .await
+    .map_err(|e| e.to_string())?
+    .ok_or("Сначала войди в аккаунт")?;
+
+    let row = sqlx::query_as::<_, (String, i64, String)>(
+        "SELECT p.url, p.current_price, s.parser_type
+         FROM products p
+         JOIN stores s ON s.id = p.store_id
+         WHERE p.id = ? AND p.user_id = ? AND s.is_active = 1"
+    )
+    .bind(id)
+    .bind(user_id)
+    .fetch_optional(pool)
+    .await
+    .map_err(|e| e.to_string())?
+    .ok_or("Товар не найден")?;
+
+    let (url, old_price, parser_type) = row;
+
+    let parsed = match parser_type.as_str() {
+        "WILDBERRIES" => wildberries::parse_product(&app, &url).await?,
+        _ => return Err("Парсер этого магазина пока не реализован".into()),
+    };
+
+    sqlx::query(
+        "UPDATE products
+         SET current_price = ?,
+             image_url = COALESCE(image_url, ?),
+             updated_at = CASE
+                 WHEN current_price != ? THEN datetime('now')
+                 ELSE updated_at
+             END,
+             last_checked_at = datetime('now')
+         WHERE id = ? AND user_id = ?"
+    )
+    .bind(parsed.price)
+    .bind(&parsed.image_url)
+    .bind(parsed.price)
+    .bind(id)
+    .bind(user_id)
+    .execute(pool)
+    .await
+    .map_err(|e| e.to_string())?;
+
+    let last_recorded: Option<(i64,)> = sqlx::query_as(
+        "SELECT price FROM price_history
+         WHERE product_id = ?
+         ORDER BY id DESC
+         LIMIT 1"
+    )
+    .bind(id)
+    .fetch_optional(pool)
+    .await
+    .map_err(|e| e.to_string())?;
+
+    let price_changed = match last_recorded {
+        Some((last_price,)) => last_price != parsed.price,
+        None => true,
+    };
+
+    if price_changed {
+        sqlx::query("INSERT INTO price_history (product_id, price) VALUES (?, ?)")
+            .bind(id)
+            .bind(parsed.price)
+            .execute(pool)
+            .await
+            .map_err(|e| e.to_string())?;
+    }
+
+    if parsed.price != old_price {
+        println!(
+            "SINGLE REFRESH CHANGED id={id}: {} -> {} копеек",
+            old_price, parsed.price
+        );
+    }
+
+    fetch_product_details(id, user_id, pool).await
 }
 
 #[tauri::command]
