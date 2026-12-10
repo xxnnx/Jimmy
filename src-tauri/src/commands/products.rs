@@ -334,15 +334,15 @@ fn run_price_check_cycle(app: &AppHandle, pool: &SqlitePool) -> (usize, usize) {
 
     let total = rows.len();
     let mut updated = 0usize;
+    let mut wb_session = wildberries::WbSession::new(app);
 
     for (index, (id, url, old_price, parser_type)) in rows.into_iter().enumerate() {
-        // Пауза между товарами, чтобы не открывать много WebView подряд
         if index > 0 {
-            std::thread::sleep(Duration::from_secs(2));
+            std::thread::sleep(Duration::from_millis(700));
         }
 
         let parsed_res = match parser_type.as_str() {
-            "WILDBERRIES" => tauri::async_runtime::block_on(wildberries::parse_product(app, &url)),
+            "WILDBERRIES" => wb_session.fetch_product(&url),
             _ => continue,
         };
 
