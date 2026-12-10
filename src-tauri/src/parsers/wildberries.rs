@@ -74,6 +74,7 @@ const INIT_SCRIPT: &str = r#"
   window.__wbSendResult = (obj) => {
     if (window.__wbResultSent) return;
     window.__wbResultSent = true;
+    try { window.stop(); } catch (_) {}
     const encoded = encodeURIComponent(JSON.stringify(obj));
     window.location.href = "https://wb-result.invalid/?data=" + encoded;
   };
@@ -287,7 +288,7 @@ impl WbSession {
                 WebviewUrl::External(target_url),
             )
             .visible(false)
-            .inner_size(1280.0, 800.0)
+            .inner_size(960.0, 640.0)
             .initialization_script(INIT_SCRIPT)
             .on_navigation(move |nav_url| {
                 if nav_url.host_str() == Some("wb-result.invalid") {

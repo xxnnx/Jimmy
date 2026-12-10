@@ -338,7 +338,7 @@ fn run_price_check_cycle(app: &AppHandle, pool: &SqlitePool) -> (usize, usize) {
 
     for (index, (id, url, old_price, parser_type)) in rows.into_iter().enumerate() {
         if index > 0 {
-            std::thread::sleep(Duration::from_millis(700));
+            std::thread::sleep(Duration::from_millis(1200));
         }
 
         let parsed_res = match parser_type.as_str() {
