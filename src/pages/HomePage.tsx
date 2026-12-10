@@ -231,6 +231,13 @@ export default function HomePage() {
     );
   }
 
+  async function handleRefreshProduct(id: number): Promise<ProductDetails> {
+    const updated = await invoke<ProductDetails>("refresh_product", { id });
+    setSelectedDetails(updated);
+    await loadData();
+    return updated;
+  }
+
   async function loadData() {
     try {
       const [storesResult, productsResult] = await Promise.all([
@@ -952,6 +959,7 @@ export default function HomePage() {
           onClose={closeProductDetails}
           onOpenExternal={(url) => openUrl(url)}
           onSaveTargetPrice={handleSaveTargetPrice}
+          onRefreshProduct={handleRefreshProduct}
         />
       )}
 
