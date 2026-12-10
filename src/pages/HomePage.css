@@ -1827,39 +1827,45 @@
 
 .fe-target-edit-box {
   width: 100%;
-  padding: 10px 12px;
+  padding: 12px 14px;
   display: flex;
   flex-direction: column;
+  align-items: center;
   justify-content: center;
-  gap: 6px;
-  border: 1.5px dashed #22c55e;
+  text-align: center;
+  gap: 4px;
+  border: 1.5px dashed var(--glass-border);
   border-radius: 12px;
   background: var(--chip-bg);
   box-sizing: border-box;
 }
 
-.fe-target-inline-row {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-}
-
-.fe-target-inline-row input {
-  flex: 1;
-  min-width: 0;
-  padding: 6px 9px;
-  color: var(--white);
-  background: var(--glass-bg);
-  border: 1px solid var(--glass-border);
-  border-radius: 8px;
-  outline: none;
+.fe-target-big-input {
+  width: 100%;
+  padding: 0;
+  margin: 0;
   font: inherit;
-  font-size: 12.5px;
+  font-size: clamp(24px, 3.6vw, 30px);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
+  text-align: center;
+  color: var(--muted);
+  background: transparent;
+  border: none;
+  outline: none;
 }
 
-.fe-target-inline-row input:focus {
-  border-color: #22c55e;
+.fe-target-big-input::placeholder {
+  color: var(--muted);
+  opacity: 0.4;
+}
+
+.fe-target-hint {
+  font-size: 10px;
+  color: var(--muted);
+  opacity: 0.7;
 }
 
 .fe-target-icon-btn {

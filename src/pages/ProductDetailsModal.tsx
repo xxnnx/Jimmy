@@ -334,21 +334,6 @@ export default function ProductDetailsModal({
     }
   }
 
-  async function handleClearTarget() {
-    if (!details) return;
-    setTargetError("");
-    try {
-      setSavingTarget(true);
-      await onSaveTargetPrice(details.id, null);
-      setTargetInput("");
-      setIsEditingTarget(false);
-    } catch (err) {
-      setTargetError(String(err));
-    } finally {
-      setSavingTarget(false);
-    }
-  }
-
   async function handleRefreshClick() {
     if (!details || refreshing) return;
     const prevPrice = details.current_price;
@@ -464,76 +449,40 @@ export default function ProductDetailsModal({
                         Целевая цена ({details.currency === "RUB" ? "₽" : details.currency})
                       </span>
 
-                      <div className="fe-target-inline-row">
-                        <input
-                          type="text"
-                          inputMode="decimal"
-                          placeholder="Например, 35000"
-                          value={targetInput}
-                          onChange={(e) => setTargetInput(e.target.value)}
-                          onKeyDown={(e) => {
-                            if (e.key === "Escape") {
-                              e.stopPropagation();
-                              setIsEditingTarget(false);
-                              setTargetError("");
-                            }
-                          }}
-                          autoFocus
-                        />
-
-                        <button
-                          type="submit"
-                          className="fe-target-icon-btn is-save"
-                          disabled={savingTarget}
-                          title="Сохранить"
-                          aria-label="Сохранить"
-                        >
-                          <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                            <path
-                              d="M3.5 8.5 6.5 11.5 12.5 4.5"
-                              stroke="currentColor"
-                              strokeWidth="1.6"
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                            />
-                          </svg>
-                        </button>
-
-                        <button
-                          type="button"
-                          className="fe-target-icon-btn"
-                          onClick={() => {
+                      <input
+                        type="text"
+                        inputMode="decimal"
+                        className="fe-target-big-input"
+                        placeholder="0"
+                        value={targetInput}
+                        readOnly={savingTarget}
+                        onChange={(e) => {
+                          setTargetInput(e.target.value);
+                          if (targetError) setTargetError("");
+                        }}
+                        onFocus={(e) => e.currentTarget.select()}
+                        onBlur={() => {
+                          if (!savingTarget) {
                             setIsEditingTarget(false);
                             setTargetError("");
-                          }}
-                          disabled={savingTarget}
-                          title="Отмена"
-                          aria-label="Отмена"
-                        >
-                          <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                            <path
-                              d="M4 4l8 8M12 4l-8 8"
-                              stroke="currentColor"
-                              strokeWidth="1.5"
-                              strokeLinecap="round"
-                            />
-                          </svg>
-                        </button>
-                      </div>
+                          }
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === "Escape") {
+                            e.stopPropagation();
+                            setIsEditingTarget(false);
+                            setTargetError("");
+                          }
+                        }}
+                        autoFocus
+                      />
 
                       {targetError ? (
                         <span className="fe-target-error">{targetError}</span>
                       ) : (
-                        details.target_price !== null && (
-                          <button
-                            type="button"
-                            className="fe-target-reset-link"
-                            onClick={handleClearTarget}
-                            disabled={savingTarget}
-                          >
-                            Сбросить цель
-                          </button>
-                        )
+                        <span className="fe-target-hint">
+                          {savingTarget ? "Сохранение..." : "Enter — применить"}
+                        </span>
                       )}
                     </form>
                   ) : details.target_price !== null ? (
