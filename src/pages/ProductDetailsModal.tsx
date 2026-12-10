@@ -537,22 +537,21 @@ export default function ProductDetailsModal({
                       )}
                     </form>
                   ) : details.target_price !== null ? (
-                    <div className="fe-target-filled-box">
+                    <button
+                      type="button"
+                      className="fe-target-filled-box"
+                      onClick={openTargetEditor}
+                      title="Нажмите, чтобы изменить целевую цену"
+                    >
                       <span className="fe-target-box-label">Целевая цена</span>
 
-                      <div className="fe-target-value-row">
+                      <span className="fe-target-value-row">
                         <span className="fe-target-price-val">
                           {formatPrice(details.target_price, details.currency)}
                         </span>
 
-                        <button
-                          type="button"
-                          className="fe-target-edit-btn"
-                          onClick={openTargetEditor}
-                          title="Изменить целевую цену"
-                          aria-label="Изменить целевую цену"
-                        >
-                          <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                        <span className="fe-target-edit-icon" aria-hidden="true">
+                          <svg viewBox="0 0 16 16" fill="none">
                             <path
                               d="M11.5 2.5a1.414 1.414 0 0 1 2 2L5.25 12.75 2 13.5l.75-3.25L11.5 2.5Z"
                               stroke="currentColor"
@@ -561,13 +560,13 @@ export default function ProductDetailsModal({
                               strokeLinejoin="round"
                             />
                           </svg>
-                        </button>
-                      </div>
+                        </span>
+                      </span>
 
                       {details.current_price <= details.target_price && (
                         <span className="fe-target-reached">Цель достигнута</span>
                       )}
-                    </div>
+                    </button>
                   ) : (
                     <button
                       type="button"

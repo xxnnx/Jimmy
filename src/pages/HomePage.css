@@ -26,6 +26,7 @@
   --banner-btn-bg: #050507;
   --banner-btn-fg: #f5f5f7;
   --banner-btn-hover: #141419;
+  --btn-exit-details-modal: #ffffff;
 
   --modal-bg: #0c0c10;
   --stroke-products: #ffffff91;
@@ -70,6 +71,7 @@
   --banner-btn-bg: #050507;
   --banner-btn-fg: #f5f5f7;
   --banner-btn-hover: #141419;
+  --btn-exit-details-modal: #ffffff;
   
   --stroke-products: #000000;
 
@@ -696,11 +698,11 @@
 .fe-modal-cancel {
   padding: 8px 13px;
   font: inherit;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 600;
   color: var(--muted);
   background: transparent;
-  border: 1px solid var(--glass-border);
+  border: 1px solid transparent;
   border-radius: 999px;
   cursor: pointer;
   transition: color 0.16s ease, background-color 0.16s ease;
@@ -708,7 +710,6 @@
 
 .fe-modal-cancel:hover {
   color: var(--white);
-  background: var(--hover-bg);
 }
 
 .fe-modal-submit {
@@ -716,7 +717,7 @@
   font: inherit;
   font-size: 12px;
   font-weight: 600;
-  color: #f5f5f7;
+  color: var(--btn-exit-details-modal);
   background: var(--red);
   border: none;
   border-radius: 999px;
@@ -1353,7 +1354,7 @@
   object-fit: cover;
   border-radius: 10px;
   flex-shrink: 0;
-  border: 1px solid var(--glass-border);
+  /* border: 1px solid var(--glass-border); */
   background: var(--chip-bg);
 }
 
@@ -1407,14 +1408,13 @@
 }
 
 .fe-details-minmax-val.is-min {
-  color: var(--status-color);
+  color: var(--white);
 }
 
 .fe-chart-wrap {
   padding: 12px 14px;
   border-radius: 12px;
-  background: var(--chip-bg);
-  border: 1px solid var(--glass-border);
+  background: transparent;
 }
 
 .fe-chart-header {
@@ -1598,8 +1598,8 @@
   font-size: 12px;
   font-weight: 600;
   color: var(--white);
-  background: var(--chip-bg);
-  border: 1px solid var(--glass-border);
+  background: transparent;
+  border: 1px solid transparent;
   border-radius: 999px;
   cursor: pointer;
   transition:
@@ -1610,7 +1610,7 @@
 
 .fe-details-refresh-btn:hover:not(:disabled) {
   background: var(--hover-bg);
-  border-color: var(--red);
+  /* border-color: var(--red); */
 }
 
 .fe-details-refresh-btn:active:not(:disabled) {
@@ -1727,12 +1727,29 @@
   padding: 12px 14px;
   display: flex;
   flex-direction: column;
+  align-items: center;
   justify-content: center;
-  gap: 3px;
+  text-align: center;
+  gap: 4px;
+  font: inherit;
   border: 1.5px dashed rgba(34, 197, 94, 0.42);
   border-radius: 12px;
   background: rgba(34, 197, 94, 0.05);
   box-sizing: border-box;
+  cursor: pointer;
+  transition:
+    border-color 0.16s ease,
+    background-color 0.16s ease,
+    transform 0.14s ease;
+}
+
+.fe-target-filled-box:hover {
+  border-color: rgba(34, 197, 94, 0.75);
+  background: rgba(34, 197, 94, 0.09);
+}
+
+.fe-target-filled-box:active {
+  transform: scale(0.99);
 }
 
 .fe-target-box-label {
@@ -1742,18 +1759,39 @@
 }
 
 .fe-target-value-row {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 8px;
+  justify-content: center;
+  gap: 7px;
 }
 
 .fe-target-price-val {
-  font-size: clamp(20px, 3vw, 24px);
+  font-size: clamp(24px, 3.6vw, 30px);
   font-weight: 800;
-  line-height: 1.15;
-  letter-spacing: -0.02em;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
   color: #22c55e;
+}
+
+.fe-target-edit-icon {
+  width: 22px;
+  height: 22px;
+  display: inline-grid;
+  place-items: center;
+  color: var(--muted);
+  border-radius: 6px;
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.fe-target-edit-icon svg {
+  width: 14px;
+  height: 14px;
+}
+
+.fe-target-filled-box:hover .fe-target-edit-icon {
+  color: #22c55e;
+  background: rgba(34, 197, 94, 0.14);
 }
 
 .fe-target-edit-btn {
@@ -2256,8 +2294,8 @@
   padding: 10px 12px;
   font: inherit;
   color: var(--white);
-  background: var(--chip-bg);
-  border: 1px solid var(--glass-border);
+  background: var(--glass-bg);
+  border: 1px solid transparent;
   border-radius: 10px;
   cursor: pointer;
   transition: background-color 0.16s ease, border-color 0.16s ease;
@@ -2265,7 +2303,6 @@
 
 .fe-history-toggle:hover {
   background: var(--hover-bg);
-  border-color: rgba(225, 29, 72, 0.35);
 }
 
 .fe-history-toggle-left {
