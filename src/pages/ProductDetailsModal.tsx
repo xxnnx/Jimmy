@@ -131,11 +131,6 @@ function PriceChart({
       <div className="fe-chart-header">
         <div className="fe-chart-legend">
           <span className="fe-chart-title">График цены</span>
-          {hasTarget && (
-            <span className="fe-chart-target-badge">
-              Цель: {formatPrice(targetPrice, currency)}
-            </span>
-          )}
         </div>
 
         {activePoint && (

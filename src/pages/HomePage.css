@@ -17,6 +17,7 @@
   --muted: #94949e;
   --store-tag-color: #6b6b76;
   --red: #e11d48;
+  --yellow: #fcd734;
 
   --banner-bg: #e11d48;
   --banner-fg: #f5f5f7;
@@ -322,7 +323,6 @@
 
 .fe-home-logout:hover {
   background: var(--btn-hover-bg);
-  border-color: var(--btn-hover-border);
 }
 
 .fe-home-logout:active {
@@ -724,15 +724,6 @@
   cursor: pointer;
   transition: opacity 0.16s ease, transform 0.14s ease;
 }
-
-.fe-modal-submit:hover:not(:disabled) {
-  opacity: 0.88;
-}
-
-.fe-modal-submit:active:not(:disabled) {
-  transform: scale(0.98);
-}
-
 .fe-modal-submit:disabled {
   opacity: 0.55;
   cursor: wait;
@@ -805,22 +796,12 @@
 }
 
 .fe-product-pin:hover {
-  color: var(--red);
-  background: rgba(225, 29, 72, 0.12);
+  color: var(--yellow);
+  background: rgba(225, 182, 29, 0.12);
 }
 
 .fe-product-pin:active {
   transform: scale(0.94);
-}
-
-.fe-product-card.is-pinned {
-  padding: 13px 14px;
-  background: transparent;
-  border: none;
-  border-radius: 0;
-  box-shadow: none;
-  filter: none;
-  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .fe-product-card.is-pinned {
@@ -834,15 +815,15 @@
 }
 
 .fe-product-card.is-pinned-1 {
-  transform: rotate(-0.8deg);
+  transform: rotate(-0.1deg);
 }
 
 .fe-product-card.is-pinned-2 {
-  transform: rotate(0.9deg);
+  transform: rotate(-0.3deg);
 }
 
 .fe-product-card.is-pinned-3 {
-  transform: rotate(-0.4deg);
+  transform: rotate(0.4deg);
 }
 
 .fe-product-card.is-pinned:hover {
@@ -852,15 +833,15 @@
 }
 
 .fe-product-card.is-pinned-1:hover {
-  transform: rotate(0.4deg) translateY(-2px) scale(1.015);
+  transform: rotate(0.4deg) scale(1.015);
 }
 
 .fe-product-card.is-pinned-2:hover {
-  transform: rotate(-0.3deg) translateY(-2px) scale(1.015);
+  transform: rotate(-0.3deg) scale(1.015);
 }
 
 .fe-product-card.is-pinned-3:hover {
-  transform: rotate(0.6deg) translateY(-2px) scale(1.015);
+  transform: rotate(0.6deg) scale(1.015);
 }
 
 .fe-product-pinned-shape {
@@ -883,7 +864,6 @@
 
 .fe-product-card.is-pinned:hover .fe-product-pinned-fill {
   fill: #cf1740;
-  stroke: var(--stroke-products);
 }
 
 .fe-product-card.is-pinned .fe-product-store {
@@ -1412,7 +1392,7 @@
 }
 
 .fe-chart-wrap {
-  padding: 12px 14px;
+  padding: 6px 14px;
   border-radius: 12px;
   background: transparent;
 }
@@ -1422,7 +1402,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  margin-bottom: 6px;
+  margin-bottom: 10px;
 }
 
 .fe-chart-title {
@@ -2364,4 +2344,173 @@
   max-height: none;
   overflow-y: visible;
   margin-top: 2px;
+}
+
+/* Компактный баннер по референсу с встроенным таймером */
+.fe-promo-banner {
+  position: relative;
+  width: 100%;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 16px;
+  border-radius: 20px;
+  background: var(--banner-bg);
+  color: var(--banner-fg);
+  transition: background-color 0.24s ease, color 0.24s ease;
+}
+
+.fe-promo-visual {
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: var(--banner-mark-bg);
+}
+
+.fe-banner-mark {
+  width: 24px;
+  height: 24px;
+}
+
+.fe-promo-body {
+  flex: 1;
+  min-width: 0;
+  padding-right: 0;
+}
+
+.fe-promo-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.fe-promo-title {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: var(--banner-fg);
+}
+
+.fe-promo-badge {
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--banner-btn-fg);
+  background: var(--banner-btn-bg);
+}
+
+.fe-promo-text {
+  margin: 3px 0 0;
+  font-size: 11.5px;
+  line-height: 1.35;
+  color: var(--banner-sub);
+  max-width: none;
+}
+
+.fe-promo-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.fe-banner-timer-box {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px 6px 12px;
+  border-radius: 12px;
+  background: var(--banner-mark-bg);
+}
+
+.fe-banner-timer-info {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.fe-banner-timer-label {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--banner-sub);
+  line-height: 1.1;
+}
+
+.fe-banner-timer-value {
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+  color: var(--banner-fg);
+}
+
+.fe-banner-refresh-btn {
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  color: var(--banner-fg);
+  background: rgba(255, 255, 255, 0.12);
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background-color 0.16s ease, transform 0.14s ease, opacity 0.16s ease;
+}
+
+.fe-banner-refresh-btn svg {
+  width: 13px;
+  height: 13px;
+}
+
+.fe-banner-refresh-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.fe-banner-refresh-btn:active:not(:disabled) {
+  transform: scale(0.93);
+}
+
+.fe-banner-refresh-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.fe-banner-refresh-btn svg.is-spinning {
+  animation: feSpin 0.8s linear infinite;
+}
+
+.fe-promo-btn {
+  position: static;
+  right: auto;
+  bottom: auto;
+  min-width: 128px;
+  min-height: 44px;
+  padding: 10px 22px;
+  font-size: 12px;
+  flex-shrink: 0;
+}
+
+@media (max-width: 840px) {
+  .fe-promo-banner {
+    flex-wrap: wrap;
+    padding: 14px 16px;
+  }
+
+  .fe-promo-right {
+    width: 100%;
+    justify-content: space-between;
+  }
 }

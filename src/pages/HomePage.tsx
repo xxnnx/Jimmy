@@ -6,7 +6,6 @@ import { useAuth } from "../context/AuthContext";
 import "./HomePage.css";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { listen } from "@tauri-apps/api/event";
-import { PromoChartBg } from "../components/PromoChartBg";
 import SettingsSection from "../components/SettingsSection";
 
 type Store = {
@@ -42,21 +41,33 @@ type ThemeMode = "dark" | "light";
 function EyeLogo({ pupilOffset }: { pupilOffset: { x: number; y: number } }) {
   return (
     <svg viewBox="0 0 120 120" className="fe-home-logo" aria-hidden="true">
+      {/* Органичная пятилучевая звезда-клякса */}
       <path
-        d="M26 64c13-10 25-28 23-43 10 6 15 17 13 28 10-4 23-4 30 4-8 6-19 8-25 15 10 6 21 15 19 28-10-2-19-10-26-17-4 11-2 26-11 34-4-11-2-25 4-36-10 2-17 0-23-13z"
-        fill="#e11d48"
+        d="M66 13 C77 14, 81 26, 84 41 C98 46, 113 51, 114 62 C114 71, 102 72, 85 69 C85 83, 98 96, 95 106 C91 114, 80 109, 71 91 C63 77, 57 74, 43 79 C29 84, 21 87, 17 79 C13 71, 21 62, 37 59 C25 51, 14 44, 16 34 C19 25, 32 28, 47 37 C56 42, 60 40, 61 25 C62 17, 63 13, 66 13 Z"
+        fill="#ff1744"
       />
-      <circle cx="60" cy="64" r="10.5" fill="#f5f5f7" />
-      <circle
-        cx="60"
-        cy="64"
-        r="4.2"
-        fill="#050507"
-        className="fe-home-pupil"
-        style={{
-          transform: `translate(${pupilOffset.x}px, ${pupilOffset.y}px)`,
-        }}
-      />
+
+      {/* Тёмный круг-основа под черепком */}
+      <ellipse cx="67" cy="55" rx="10.5" ry="9" fill="#050507" />
+
+      {/* Базовая позиция черепка: меняй dx и dy здесь */}
+      <g transform="translate(-6, -11)">
+        <path
+          d="M71 31 C82 31, 88 39, 87 50 C86 56, 82 59, 78 60.5 L78 67.5 C78 71.5, 70 71.5, 70 67.5 L70 60.5 C64 58, 61 52.5, 62.5 44 C64 35.5, 66.5 31, 71 31 Z"
+          fill="#ffffff"
+        />
+
+        {/* Глаза с твоим динамическим pupilOffset */}
+        <g
+          className="fe-home-pupil"
+          style={{
+            transform: `translate(${pupilOffset.x}px, ${pupilOffset.y}px)`,
+          }}
+        >
+          <rect x="68.5" y="40" width="4" height="8" rx="1.4" fill="#050507" />
+          <rect x="76.2" y="40" width="4" height="8" rx="1.4" fill="#050507" />
+        </g>
+      </g>
     </svg>
   );
 }
@@ -589,105 +600,108 @@ export default function HomePage() {
               )} */}
               <h1>Добро пожаловать, {user?.username}!</h1>
               <div className="fe-promo-banner">
-                <PromoChartBg />
                 <div className="fe-promo-visual">
                   <ScannerMark />
                 </div>
 
                 <div className="fe-promo-body">
-                  <span className="fe-promo-eyebrow">Мониторинг цен</span>
-                  <h2 className="fe-promo-title">
-                    Следите за изменением стоимости нужных товаров
-                  </h2>
+                  <div className="fe-promo-title-row">
+                    <h2 className="fe-promo-title">Мониторинг цен</h2>
+                    <span className="fe-promo-badge">
+                      {refreshStatus?.is_checking ? "ПРОВЕРКА" : "АВТО · 1Ч"}
+                    </span>
+                  </div>
                   <p className="fe-promo-text">
-                    Добавьте ссылку на товар из поддерживаемого магазина — цена
-                    будет обновляться автоматически.
+                    Добавь ссылку на товар — джимми сам отследит изменения цены.
                   </p>
                 </div>
 
-                <button
-                  type="button"
-                  className="fe-promo-btn"
-                  onClick={openAddModal}
-                >
-                  <svg
-                    viewBox="0 0 180 68"
-                    preserveAspectRatio="none"
-                    className="fe-promo-btn-shape"
-                    aria-hidden="true"
+                <div className="fe-promo-right">
+                  <div
+                    className="fe-banner-timer-box"
+                    title="Время до следующей автоматической проверки"
                   >
-                    <path
-                      d="M14 28C12 18 7 10 4 5c12 5 24 8 38 8 16 0 28-4 40-10 3 7 14 9 32 8 18-1 38-5 60-3-10 10-12 17-8 25 4 8 10 16 7 26-15-5-29-4-43-3-14 1-22 6-32 9-5-7-20-9-38-8-18 1-38 6-53 2 7-10 10-20 7-31Z"
-                      className="fe-promo-btn-fill"
-                    />
-                  </svg>
+                    <div className="fe-banner-timer-info">
+                      <span className="fe-banner-timer-label">
+                        {refreshStatus?.is_checking
+                          ? "ОБНОВЛЯЕМ ЦЕНЫ"
+                          : "СЛЕД. ПРОВЕРКА"}
+                      </span>
+                      <span className="fe-banner-timer-value">
+                        {refreshStatus?.is_checking ? "•••" : countdown}
+                      </span>
+                    </div>
 
-                  <span className="fe-promo-btn-content">
-                    <span>Добавить</span>
+                    <button
+                      type="button"
+                      className="fe-banner-refresh-btn"
+                      onClick={handleCheckPricesNow}
+                      disabled={
+                        refreshStatus?.is_checking || products.length === 0
+                      }
+                      title="Проверить цены сейчас"
+                      aria-label="Проверить цены сейчас"
+                    >
+                      <svg
+                        viewBox="0 0 16 16"
+                        className={
+                          refreshStatus?.is_checking ? "is-spinning" : ""
+                        }
+                        fill="none"
+                        aria-hidden="true"
+                      >
+                        <path
+                          d="M13.5 8a5.5 5.5 0 1 1-1.35-3.6M13.5 2.5v2.4h-2.4"
+                          stroke="currentColor"
+                          strokeWidth="1.5"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      </svg>
+                    </button>
+                  </div>
+
+                  <button
+                    type="button"
+                    className="fe-promo-btn"
+                    onClick={openAddModal}
+                  >
                     <svg
-                      viewBox="0 0 16 16"
-                      className="fe-promo-btn-icon"
-                      fill="none"
+                      viewBox="0 0 180 68"
+                      preserveAspectRatio="none"
+                      className="fe-promo-btn-shape"
                       aria-hidden="true"
                     >
                       <path
-                        d="M8 3.2v9.6M3.2 8h9.6"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="square"
+                        d="M10 36C9 20 12 10 26 9c14-1 26 4 42 3 16-1 20-7 36-6 16 1 22 6 38 5 16-1 28 0 30 11 2 9-5 13-2 23 2 9-5 15-20 14-15-1-25-5-40-3-15 2-20 7-36 6-16-1-24-7-40-5-16 2-23-5-24-21Z"
+                        className="fe-promo-btn-fill"
                       />
                     </svg>
-                  </span>
-                </button>
+
+                    <span className="fe-promo-btn-content">
+                      <span>Добавить</span>
+                      <svg
+                        viewBox="0 0 16 16"
+                        className="fe-promo-btn-icon"
+                        fill="none"
+                        aria-hidden="true"
+                      >
+                        <path
+                          d="M8 3.2v9.6M3.2 8h9.6"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                        />
+                      </svg>
+                    </span>
+                  </button>
+                </div>
               </div>
 
               <div className="fe-products-head">
                 <div className="fe-home-stores-head">
                   <h2>Отслеживаемые товары</h2>
                   <span className="fe-home-count">{products.length}</span>
-                </div>
-
-                <div className="fe-refresh-bar">
-                  <span
-                    className="fe-refresh-timer"
-                    title="Время до следующей автоматической проверки"
-                  >
-                    <span
-                      className={`fe-refresh-dot ${
-                        refreshStatus?.is_checking ? "is-checking" : ""
-                      }`}
-                      aria-hidden="true"
-                    />
-                    {refreshStatus?.is_checking
-                      ? "Обновляем цены..."
-                      : `След. проверка: ${countdown}`}
-                  </span>
-
-                  <button
-                    type="button"
-                    className="fe-refresh-btn"
-                    onClick={handleCheckPricesNow}
-                    disabled={refreshStatus?.is_checking || products.length === 0}
-                    title="Проверить сейчас"
-                    aria-label="Проверить сейчас"
-                  >
-                    <svg
-                      width="14"
-                      height="14"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      aria-hidden="true"
-                    >
-                      <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
-                      <path d="M3 3v5h5" />
-                      <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
-                      <path d="M16 16h5v5" />
-                    </svg>
-                  </button>
                 </div>
               </div>
 
