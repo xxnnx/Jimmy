@@ -2,11 +2,12 @@ use std::sync::{
     atomic::{AtomicU64, Ordering},
     mpsc,
 };
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use serde::Deserialize;
 use tauri::{
-    webview::PageLoadEvent, AppHandle, Manager, WebviewUrl, WebviewWindowBuilder,
+    webview::PageLoadEvent, AppHandle, Manager, WebviewUrl, WebviewWindow,
+    WebviewWindowBuilder,
 };
 use url::Url;
 
@@ -16,6 +17,7 @@ static WINDOW_COUNTER: AtomicU64 = AtomicU64::new(1);
 
 #[derive(Debug, Deserialize)]
 struct WebViewPayload {
+    nm_id: Option<u64>,
     name: Option<String>,
     price: Option<i64>,
     image_url: Option<String>,
@@ -54,34 +56,39 @@ fn extract_nm_id(raw_url: &str) -> Result<u64, String> {
     Err("Не удалось найти артикул товара в ссылке Wildberries".into())
 }
 
-pub async fn parse_product(app: &AppHandle, url: &str) -> Result<ParsedProduct, String> {
-    let nm_id = extract_nm_id(url)?;
-    let target_url: Url = format!("https://www.wildberries.ru/catalog/{nm_id}/detail.aspx")
-        .parse()
-        .map_err(|e| format!("Ошибка URL: {e}"))?;
-
-    let label = format!("wb-parser-{}", WINDOW_COUNTER.fetch_add(1, Ordering::Relaxed));
-    let (tx, rx) = mpsc::channel::<Result<String, String>>();
-
-    let tx_nav = tx.clone();
-    let tx_load = tx.clone();
-
-    let init_script = r#"
+const INIT_SCRIPT: &str = r#"
 (function() {
   if (!location.hostname.includes("wildberries")) return;
   if (window.__wbHookInstalled) return;
   window.__wbHookInstalled = true;
   window.__wbCapturedProduct = null;
+  window.__wbResultSent = false;
 
-  const NM_ID = __NM_ID__;
+  const getCurrentNmId = () => {
+    const m = location.pathname.match(/\/catalog\/(\d+)/);
+    if (m) return Number(m[1]);
+    const q = new URLSearchParams(location.search).get("nm");
+    return q ? Number(q) : 0;
+  };
+
+  window.__wbSendResult = (obj) => {
+    if (window.__wbResultSent) return;
+    window.__wbResultSent = true;
+    try { window.stop(); } catch (_) {}
+    const encoded = encodeURIComponent(JSON.stringify(obj));
+    window.location.href = "https://wb-result.invalid/?data=" + encoded;
+  };
 
   const tryExtractFromJson = (json) => {
     try {
       if (!json || typeof json !== "object") return;
+      const nmId = getCurrentNmId();
+      if (!nmId) return;
+
       const products = json.products || (json.data && json.data.products) || null;
       if (!Array.isArray(products)) return;
 
-      const item = products.find((p) => Number(p.id) === NM_ID);
+      const item = products.find((p) => Number(p.id) === nmId);
       if (!item || !item.name) return;
 
       const prices = (item.sizes || [])
@@ -95,7 +102,17 @@ pub async fn parse_product(app: &AppHandle, url: &str) -> Result<ParsedProduct, 
         ? item.brand + " / " + item.name
         : item.name;
 
-      window.__wbCapturedProduct = { name, price };
+      window.__wbCapturedProduct = { nm_id: nmId, name, price };
+
+      // Сразу отдаём результат, не дожидаясь загрузки всех картинок и PageLoadEvent::Finished
+      setTimeout(() => {
+        if (window.__wbResultSent) return;
+        const img =
+          document.querySelector('meta[property="og:image"]')?.content ||
+          document.querySelector('img[src*="wbbasket.ru"]')?.src ||
+          null;
+        window.__wbSendResult({ nm_id: nmId, name, price, image_url: img });
+      }, 80);
     } catch (_) {}
   };
 
@@ -134,36 +151,43 @@ pub async fn parse_product(app: &AppHandle, url: &str) -> Result<ParsedProduct, 
     return origSend.apply(this, args);
   };
 })();
-"#
-    .replace("__NM_ID__", &nm_id.to_string());
+"#;
 
-    let page_script = r#"
+const PAGE_SCRIPT: &str = r#"
 (async function() {
-  if (window.__wbParserRunning) return;
+  if (window.__wbResultSent || window.__wbParserRunning) return;
   window.__wbParserRunning = true;
 
-  const sendResult = (obj) => {
-    const encoded = encodeURIComponent(JSON.stringify(obj));
-    window.location.href = "https://wb-result.invalid/?data=" + encoded;
-  };
-
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const m = location.pathname.match(/\/catalog\/(\d+)/);
+  const nmId = m ? Number(m[1]) : null;
 
   const getImage = () =>
     document.querySelector('meta[property="og:image"]')?.content ||
     document.querySelector('img[src*="wbbasket.ru"]')?.src ||
     null;
 
-  // Ждём перехвата родного JSON от WB (до ~14 сек)
-  for (let i = 0; i < 40; i++) {
+  const send = (obj) => {
+    if (typeof window.__wbSendResult === "function") {
+      window.__wbSendResult({ nm_id: nmId, ...obj });
+    } else {
+      const encoded = encodeURIComponent(JSON.stringify({ nm_id: nmId, ...obj }));
+      window.location.href = "https://wb-result.invalid/?data=" + encoded;
+    }
+  };
+
+  // Быстрый опрос, если JSON чуть задержался после Finished
+  for (let i = 0; i < 45; i++) {
+    if (window.__wbResultSent) return;
     if (window.__wbCapturedProduct) {
       const data = window.__wbCapturedProduct;
-      sendResult({ name: data.name, price: data.price, image_url: getImage() });
+      send({ name: data.name, price: data.price, image_url: getImage() });
       return;
     }
-    await sleep(350);
+    await sleep(120);
   }
 
+  // Запасной вариант по DOM
   const getRealTitle = () => {
     const prioritySelectors = [
       '[class*="productTitle"]',
@@ -181,19 +205,15 @@ pub async fn parse_product(app: &AppHandle, url: &str) -> Result<ParsedProduct, 
     }
     const og = document.querySelector('meta[property="og:title"]')?.content?.trim();
     if (og && /[а-яА-Яa-zA-Z]{2,}/.test(og)) return og;
-
-    if (document.title && /[а-яА-Яa-zA-Z]{2,}/.test(document.title)) {
-      return document.title.replace(/\s*[-–—|].*Wildberries.*$/i, "").trim();
-    }
     return null;
   };
 
   const parseRubPrice = (text) => {
     if (!text) return null;
     const cleaned = text.replace(/\u00a0|\s/g, "");
-    const m = cleaned.match(/(\d+(?:[.,]\d{1,2})?)₽/);
-    if (!m) return null;
-    const num = parseFloat(m[1].replace(",", "."));
+    const match = cleaned.match(/(\d+(?:[.,]\d{1,2})?)₽/);
+    if (!match) return null;
+    const num = parseFloat(match[1].replace(",", "."));
     return Number.isFinite(num) && num > 0 ? Math.round(num * 100) : null;
   };
 
@@ -217,69 +237,149 @@ pub async fn parse_product(app: &AppHandle, url: &str) -> Result<ParsedProduct, 
 
   const name = getRealTitle();
   if (!name) {
-    sendResult({ error: "Не удалось получить название товара" });
+    send({ error: "Не удалось получить название товара" });
     return;
   }
   if (!price) {
-    sendResult({ error: "Не удалось получить цену (возможно, товара нет в наличии)" });
+    send({ error: "Не удалось получить цену (возможно, товара нет в наличии)" });
     return;
   }
 
-  sendResult({ name, price, image_url: getImage() });
+  send({ name, price, image_url: getImage() });
 })();
 "#;
 
-    WebviewWindowBuilder::new(app, &label, WebviewUrl::External(target_url))
-        .visible(false)
-        .inner_size(1280.0, 800.0)
-        .initialization_script(init_script)
-        .on_navigation(move |nav_url| {
-            if nav_url.host_str() == Some("wb-result.invalid") {
-                if let Some((_, raw)) = nav_url.query_pairs().find(|(k, _)| k == "data") {
-                    let _ = tx_nav.send(Ok(raw.into_owned()));
-                }
-                return false;
-            }
-            true
-        })
-        .on_page_load(move |window, payload| {
-            if let PageLoadEvent::Finished = payload.event() {
-                if let Err(e) = window.eval(page_script) {
-                    let _ = tx_load.send(Err(format!("Ошибка выполнения JS: {e}")));
-                }
-            }
-        })
-        .build()
-        .map_err(|e| format!("Не удалось открыть WebView: {e}"))?;
+pub struct WbSession {
+    app: AppHandle,
+    label: String,
+    window: Option<WebviewWindow>,
+    rx: Option<mpsc::Receiver<Result<String, String>>>,
+}
 
-    let recv_result = tauri::async_runtime::spawn_blocking(move || {
-        rx.recv_timeout(Duration::from_secs(25))
-    })
-    .await;
-
-    if let Some(win) = app.get_webview_window(&label) {
-        let _ = win.close();
+impl WbSession {
+    pub fn new(app: &AppHandle) -> Self {
+        Self {
+            app: app.clone(),
+            label: format!("wb-parser-{}", WINDOW_COUNTER.fetch_add(1, Ordering::Relaxed)),
+            window: None,
+            rx: None,
+        }
     }
 
-    let raw_json = recv_result
-        .map_err(|e| format!("Ошибка ожидания WebView: {e}"))?
-        .map_err(|_| "Таймаут загрузки страницы Wildberries (возможно, антибот/капча)".to_string())??;
+    pub fn fetch_product(&mut self, url: &str) -> Result<ParsedProduct, String> {
+        let nm_id = extract_nm_id(url)?;
+        let target_url: Url = format!("https://www.wildberries.ru/catalog/{nm_id}/detail.aspx")
+            .parse()
+            .map_err(|e| format!("Ошибка URL: {e}"))?;
 
-    let payload: WebViewPayload = serde_json::from_str(&raw_json)
-        .map_err(|e| format!("Ошибка разбора ответа WebView: {e}"))?;
+        if let (Some(win), Some(rx)) = (&self.window, &self.rx) {
+            // Очищаем возможные запоздалые сообщения и просто переключаем URL в том же окне
+            while rx.try_recv().is_ok() {}
+            win.navigate(target_url)
+                .map_err(|e| format!("Ошибка перехода WebView: {e}"))?;
+        } else {
+            let (tx, rx) = mpsc::channel::<Result<String, String>>();
+            let tx_nav = tx.clone();
+            let tx_load = tx;
 
-    if let Some(err) = payload.error {
-        return Err(err);
+            let win = WebviewWindowBuilder::new(
+                &self.app,
+                &self.label,
+                WebviewUrl::External(target_url),
+            )
+            .visible(false)
+            .inner_size(960.0, 640.0)
+            .initialization_script(INIT_SCRIPT)
+            .on_navigation(move |nav_url| {
+                if nav_url.host_str() == Some("wb-result.invalid") {
+                    if let Some((_, raw)) = nav_url.query_pairs().find(|(k, _)| k == "data") {
+                        let _ = tx_nav.send(Ok(raw.into_owned()));
+                    }
+                    return false;
+                }
+                true
+            })
+            .on_page_load(move |window, payload| {
+                if let PageLoadEvent::Finished = payload.event() {
+                    let is_wb = payload
+                        .url()
+                        .host_str()
+                        .map(|h| h.contains("wildberries"))
+                        .unwrap_or(false);
+                    if is_wb {
+                        if let Err(e) = window.eval(PAGE_SCRIPT) {
+                            let _ = tx_load.send(Err(format!("Ошибка выполнения JS: {e}")));
+                        }
+                    }
+                }
+            })
+            .build()
+            .map_err(|e| format!("Не удалось открыть WebView: {e}"))?;
+
+            self.window = Some(win);
+            self.rx = Some(rx);
+        }
+
+        let rx = self.rx.as_ref().ok_or("Канал WebView не инициализирован")?;
+        let deadline = Instant::now() + Duration::from_secs(20);
+
+        loop {
+            let Some(remaining) = deadline.checked_duration_since(Instant::now()) else {
+                return Err("Таймаут загрузки страницы Wildberries (возможно, антибот/капча)".into());
+            };
+
+            let raw_json = rx
+                .recv_timeout(remaining)
+                .map_err(|_| {
+                    "Таймаут загрузки страницы Wildberries (возможно, антибот/капча)".to_string()
+                })??;
+
+            let payload: WebViewPayload = serde_json::from_str(&raw_json)
+                .map_err(|e| format!("Ошибка разбора ответа WebView: {e}"))?;
+
+            // Отсеиваем возможный запоздавший ответ от прошлого товара
+            if let Some(got_id) = payload.nm_id {
+                if got_id != nm_id {
+                    continue;
+                }
+            }
+
+            if let Some(err) = payload.error {
+                return Err(err);
+            }
+
+            let name = payload.name.ok_or("Не удалось получить название товара")?;
+            let price = payload.price.ok_or("Не удалось получить цену товара")?;
+
+            println!("WB PARSED: id={}, name='{}', price={} копеек", nm_id, name, price);
+
+            return Ok(ParsedProduct {
+                name,
+                price,
+                image_url: payload.image_url,
+            });
+        }
     }
+}
 
-    let name = payload.name.ok_or("Не удалось получить название товара")?;
-    let price = payload.price.ok_or("Не удалось получить цену товара")?;
+impl Drop for WbSession {
+    fn drop(&mut self) {
+        if let Some(win) = self.window.take() {
+            let _ = win.close();
+        } else if let Some(win) = self.app.get_webview_window(&self.label) {
+            let _ = win.close();
+        }
+    }
+}
 
-    println!("WB PARSED: name='{}', price={} копеек", name, price);
+pub async fn parse_product(app: &AppHandle, url: &str) -> Result<ParsedProduct, String> {
+    let app = app.clone();
+    let url = url.to_string();
 
-    Ok(ParsedProduct {
-        name,
-        price,
-        image_url: payload.image_url,
+    tauri::async_runtime::spawn_blocking(move || {
+        let mut session = WbSession::new(&app);
+        session.fetch_product(&url)
     })
+    .await
+    .map_err(|e| format!("Ошибка ожидания парсера: {e}"))?
 }

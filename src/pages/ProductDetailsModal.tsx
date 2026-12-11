@@ -29,6 +29,7 @@ type Props = {
   onClose: () => void;
   onOpenExternal: (url: string) => void;
   onSaveTargetPrice: (id: number, targetPrice: number | null) => Promise<void>;
+  onRefreshProduct: (id: number) => Promise<ProductDetails>;
 };
 
 function formatPrice(kopecks: number, currency: string) {
@@ -130,11 +131,6 @@ function PriceChart({
       <div className="fe-chart-header">
         <div className="fe-chart-legend">
           <span className="fe-chart-title">График цены</span>
-          {hasTarget && (
-            <span className="fe-chart-target-badge">
-              Цель: {formatPrice(targetPrice, currency)}
-            </span>
-          )}
         </div>
 
         {activePoint && (
@@ -265,12 +261,18 @@ export default function ProductDetailsModal({
   onClose,
   onOpenExternal,
   onSaveTargetPrice,
+  onRefreshProduct,
 }: Props) {
   const [imgBroken, setImgBroken] = useState(false);
   const [isEditingTarget, setIsEditingTarget] = useState(false);
   const [targetInput, setTargetInput] = useState("");
   const [savingTarget, setSavingTarget] = useState(false);
   const [targetError, setTargetError] = useState("");
+
+  const [isHistoryOpen, setIsHistoryOpen] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const [refreshStatusText, setRefreshStatusText] = useState("");
+  const [refreshError, setRefreshError] = useState("");
 
   useEffect(() => {
     if (details?.target_price != null) {
@@ -282,6 +284,13 @@ export default function ProductDetailsModal({
     setTargetError("");
     setImgBroken(false);
   }, [details?.id, details?.target_price]);
+
+  useEffect(() => {
+    setIsHistoryOpen(false);
+    setRefreshing(false);
+    setRefreshStatusText("");
+    setRefreshError("");
+  }, [details?.id]);
 
   function openTargetEditor() {
     if (!details) return;
@@ -320,18 +329,24 @@ export default function ProductDetailsModal({
     }
   }
 
-  async function handleClearTarget() {
-    if (!details) return;
-    setTargetError("");
+  async function handleRefreshClick() {
+    if (!details || refreshing) return;
+    const prevPrice = details.current_price;
+    setRefreshError("");
+    setRefreshStatusText("");
+
     try {
-      setSavingTarget(true);
-      await onSaveTargetPrice(details.id, null);
-      setTargetInput("");
-      setIsEditingTarget(false);
+      setRefreshing(true);
+      const updated = await onRefreshProduct(details.id);
+      setRefreshStatusText(
+        updated.current_price !== prevPrice
+          ? "Цена обновилась"
+          : "Цена не изменилась"
+      );
     } catch (err) {
-      setTargetError(String(err));
+      setRefreshError(String(err));
     } finally {
-      setSavingTarget(false);
+      setRefreshing(false);
     }
   }
 
@@ -357,7 +372,7 @@ export default function ProductDetailsModal({
         className="fe-modal-card fe-details-modal"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="fe-modal-top">
+        <div className="fe-modal-top fe-details-top">
           <div className="fe-details-head-meta">
             {details && (
               <span className="fe-product-store">
@@ -380,61 +395,73 @@ export default function ProductDetailsModal({
           </button>
         </div>
 
-        {error && <p className="fe-home-error">{error}</p>}
+        <div className="fe-details-scroll">
+          {error && <p className="fe-home-error">{error}</p>}
 
-        {loading && !details && (
-          <p className="fe-home-empty">Загружаем историю цен...</p>
-        )}
+          {loading && !details && (
+            <p className="fe-home-empty">Загружаем историю цен...</p>
+          )}
 
-        {details && (
-          <div className="fe-details-body">
-            <div className="fe-details-overview">
-              {details.image_url && !imgBroken && (
-                <img
-                  src={details.image_url}
-                  alt={details.name}
-                  className="fe-details-img"
-                  onError={() => setImgBroken(true)}
-                />
-              )}
+          {details && (
+            <div className="fe-details-body">
+              <div className="fe-details-overview">
+                {details.image_url && !imgBroken && (
+                  <img
+                    src={details.image_url}
+                    alt={details.name}
+                    className="fe-details-img"
+                    onError={() => setImgBroken(true)}
+                  />
+                )}
 
-              <div className="fe-details-price-summary">
-                <span className="fe-details-current-label">Текущая цена</span>
-                <div className="fe-details-current-price">
-                  {formatPrice(details.current_price, details.currency)}
-                </div>
+                <div className="fe-details-price-summary">
+                  <span className="fe-details-current-label">Текущая цена</span>
+                  <div className="fe-details-current-price">
+                    {formatPrice(details.current_price, details.currency)}
+                  </div>
 
-                <div className="fe-details-minmax">
-                  <span className="fe-details-minmax-item">
-                    <span className="fe-details-minmax-label">Мин:</span>
-                    <strong className="fe-details-minmax-val is-min">
-                      {formatPrice(details.min_price, details.currency)}
-                    </strong>
-                  </span>
-
-                  <span className="fe-details-minmax-item">
-                    <span className="fe-details-minmax-label">Макс:</span>
-                    <strong className="fe-details-minmax-val">
-                      {formatPrice(details.max_price, details.currency)}
-                    </strong>
-                  </span>
-                </div>
-              </div>
-
-              <div className="fe-target-box">
-                {isEditingTarget ? (
-                  <form className="fe-target-edit-box" onSubmit={handleTargetSubmit}>
-                    <span className="fe-target-box-label">
-                      Целевая цена ({details.currency === "RUB" ? "₽" : details.currency})
+                  <div className="fe-details-minmax">
+                    <span className="fe-details-minmax-item">
+                      <span className="fe-details-minmax-label">Мин:</span>
+                      <strong className="fe-details-minmax-val is-min">
+                        {formatPrice(details.min_price, details.currency)}
+                      </strong>
                     </span>
 
-                    <div className="fe-target-inline-row">
+                    <span className="fe-details-minmax-item">
+                      <span className="fe-details-minmax-label">Макс:</span>
+                      <strong className="fe-details-minmax-val">
+                        {formatPrice(details.max_price, details.currency)}
+                      </strong>
+                    </span>
+                  </div>
+                </div>
+
+                <div className="fe-target-box">
+                  {isEditingTarget ? (
+                    <form className="fe-target-edit-box" onSubmit={handleTargetSubmit}>
+                      <span className="fe-target-box-label">
+                        Целевая цена ({details.currency === "RUB" ? "₽" : details.currency})
+                      </span>
+
                       <input
                         type="text"
                         inputMode="decimal"
-                        placeholder="Например, 35000"
+                        className="fe-target-big-input"
+                        placeholder="0"
                         value={targetInput}
-                        onChange={(e) => setTargetInput(e.target.value)}
+                        readOnly={savingTarget}
+                        onChange={(e) => {
+                          setTargetInput(e.target.value);
+                          if (targetError) setTargetError("");
+                        }}
+                        onFocus={(e) => e.currentTarget.select()}
+                        onBlur={() => {
+                          if (!savingTarget) {
+                            setIsEditingTarget(false);
+                            setTargetError("");
+                          }
+                        }}
                         onKeyDown={(e) => {
                           if (e.key === "Escape") {
                             e.stopPropagation();
@@ -445,176 +472,206 @@ export default function ProductDetailsModal({
                         autoFocus
                       />
 
-                      <button
-                        type="submit"
-                        className="fe-target-icon-btn is-save"
-                        disabled={savingTarget}
-                        title="Сохранить"
-                        aria-label="Сохранить"
-                      >
-                        <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                          <path
-                            d="M3.5 8.5 6.5 11.5 12.5 4.5"
-                            stroke="currentColor"
-                            strokeWidth="1.6"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                          />
-                        </svg>
-                      </button>
+                      {targetError ? (
+                        <span className="fe-target-error">{targetError}</span>
+                      ) : (
+                        <span className="fe-target-hint">
+                          {savingTarget ? "Сохранение..." : "Enter — применить"}
+                        </span>
+                      )}
+                    </form>
+                  ) : details.target_price !== null ? (
+                    <button
+                      type="button"
+                      className="fe-target-filled-box"
+                      onClick={openTargetEditor}
+                      title="Нажмите, чтобы изменить целевую цену"
+                    >
+                      <span className="fe-target-box-label">Целевая цена</span>
 
-                      <button
-                        type="button"
-                        className="fe-target-icon-btn"
-                        onClick={() => {
-                          setIsEditingTarget(false);
-                          setTargetError("");
-                        }}
-                        disabled={savingTarget}
-                        title="Отмена"
-                        aria-label="Отмена"
-                      >
-                        <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                          <path
-                            d="M4 4l8 8M12 4l-8 8"
-                            stroke="currentColor"
-                            strokeWidth="1.5"
-                            strokeLinecap="round"
-                          />
-                        </svg>
-                      </button>
-                    </div>
+                      <span className="fe-target-value-row">
+                        <span className="fe-target-price-val">
+                          {formatPrice(details.target_price, details.currency)}
+                        </span>
 
-                    {targetError ? (
-                      <span className="fe-target-error">{targetError}</span>
-                    ) : (
-                      details.target_price !== null && (
-                        <button
-                          type="button"
-                          className="fe-target-reset-link"
-                          onClick={handleClearTarget}
-                          disabled={savingTarget}
-                        >
-                          Сбросить цель
-                        </button>
-                      )
-                    )}
-                  </form>
-                ) : details.target_price !== null ? (
-                  <div className="fe-target-filled-box">
-                    <span className="fe-target-box-label">Целевая цена</span>
-
-                    <div className="fe-target-value-row">
-                      <span className="fe-target-price-val">
-                        {formatPrice(details.target_price, details.currency)}
+                        <span className="fe-target-edit-icon" aria-hidden="true">
+                          <svg viewBox="0 0 16 16" fill="none">
+                            <path
+                              d="M11.5 2.5a1.414 1.414 0 0 1 2 2L5.25 12.75 2 13.5l.75-3.25L11.5 2.5Z"
+                              stroke="currentColor"
+                              strokeWidth="1.35"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            />
+                          </svg>
+                        </span>
                       </span>
 
-                      <button
-                        type="button"
-                        className="fe-target-edit-btn"
-                        onClick={openTargetEditor}
-                        title="Изменить целевую цену"
-                        aria-label="Изменить целевую цену"
+                      {details.current_price <= details.target_price && (
+                        <span className="fe-target-reached">Цель достигнута</span>
+                      )}
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      className="fe-target-empty-btn"
+                      onClick={openTargetEditor}
+                    >
+                      <svg
+                        viewBox="0 0 24 24"
+                        className="fe-target-plus-icon"
+                        fill="none"
+                        aria-hidden="true"
                       >
-                        <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                          <path
-                            d="M11.5 2.5a1.414 1.414 0 0 1 2 2L5.25 12.75 2 13.5l.75-3.25L11.5 2.5Z"
-                            stroke="currentColor"
-                            strokeWidth="1.35"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                          />
-                        </svg>
-                      </button>
-                    </div>
+                        <path
+                          d="M12 5v14M5 12h14"
+                          stroke="currentColor"
+                          strokeWidth="1.9"
+                          strokeLinecap="round"
+                        />
+                      </svg>
+                      <span>Задайте целевую цену</span>
+                    </button>
+                  )}
+                </div>
+              </div>
 
-                    {details.current_price <= details.target_price && (
-                      <span className="fe-target-reached">Цель достигнута</span>
-                    )}
-                  </div>
-                ) : (
-                  <button
-                    type="button"
-                    className="fe-target-empty-btn"
-                    onClick={openTargetEditor}
-                  >
+              <PriceChart
+                history={details.history}
+                targetPrice={details.target_price}
+                currency={details.currency}
+              />
+
+              {/* Сворачиваемый слайдер-блок истории (по умолчанию скрыт) */}
+              <div className="fe-history-section">
+                <button
+                  type="button"
+                  className="fe-history-toggle"
+                  onClick={() => setIsHistoryOpen((prev) => !prev)}
+                  aria-expanded={isHistoryOpen}
+                >
+                  <span className="fe-history-toggle-left">
+                    <span>История изменений</span>
+                    <span className="fe-home-count">{details.history.length}</span>
+                  </span>
+
+                  <span className="fe-history-toggle-right">
+                    <span className="fe-history-toggle-hint">
+                      {isHistoryOpen ? "Скрыть" : "Показать"}
+                    </span>
                     <svg
-                      viewBox="0 0 24 24"
-                      className="fe-target-plus-icon"
+                      viewBox="0 0 16 16"
+                      className={`fe-history-chevron ${
+                        isHistoryOpen ? "is-open" : ""
+                      }`}
                       fill="none"
                       aria-hidden="true"
                     >
                       <path
-                        d="M12 5v14M5 12h14"
+                        d="m4 6 4 4 4-4"
                         stroke="currentColor"
-                        strokeWidth="1.9"
+                        strokeWidth="1.5"
                         strokeLinecap="round"
+                        strokeLinejoin="round"
                       />
                     </svg>
-                    <span>Задайте целевую цену</span>
-                  </button>
-                )}
-              </div>
-            </div>
+                  </span>
+                </button>
 
-            <PriceChart
-              history={details.history}
-              targetPrice={details.target_price}
-              currency={details.currency}
-            />
+                <div
+                  className={`fe-history-collapse ${isHistoryOpen ? "is-open" : ""}`}
+                >
+                  <div className="fe-history-collapse-inner">
+                    <div className="fe-history-list">
+                      {historyNewestFirst.map((row) => (
+                        <div className="fe-history-row" key={row.id}>
+                          <span className="fe-history-date">
+                            {formatDateTime(row.checked_at)}
+                          </span>
 
-            <div className="fe-history-section">
-              <div className="fe-history-head">
-                <span>История изменений</span>
-                <span className="fe-home-count">{details.history.length}</span>
-              </div>
+                          <div className="fe-history-right">
+                            {row.delta === null ? (
+                              <span className="fe-history-delta is-neutral">
+                                первый замер
+                              </span>
+                            ) : row.delta < 0 ? (
+                              <span className="fe-history-delta is-down">
+                                {formatPrice(row.delta, details.currency)}
+                              </span>
+                            ) : (
+                              <span className="fe-history-delta is-up">
+                                +{formatPrice(row.delta, details.currency)}
+                              </span>
+                            )}
 
-              <div className="fe-history-list">
-                {historyNewestFirst.map((row) => (
-                  <div className="fe-history-row" key={row.id}>
-                    <span className="fe-history-date">
-                      {formatDateTime(row.checked_at)}
-                    </span>
-
-                    <div className="fe-history-right">
-                      {row.delta === null ? (
-                        <span className="fe-history-delta is-neutral">
-                          первый замер
-                        </span>
-                      ) : row.delta < 0 ? (
-                        <span className="fe-history-delta is-down">
-                          {formatPrice(row.delta, details.currency)}
-                        </span>
-                      ) : (
-                        <span className="fe-history-delta is-up">
-                          +{formatPrice(row.delta, details.currency)}
-                        </span>
-                      )}
-
-                      <span className="fe-history-price">
-                        {formatPrice(row.price, details.currency)}
-                      </span>
+                            <span className="fe-history-price">
+                              {formatPrice(row.price, details.currency)}
+                            </span>
+                          </div>
+                        </div>
+                      ))}
                     </div>
                   </div>
-                ))}
+                </div>
               </div>
             </div>
+          )}
+        </div>
+
+        {details && (
+          <div className="fe-details-footer-sticky">
+            {refreshError && <p className="fe-home-error">{refreshError}</p>}
 
             <div className="fe-details-footer">
-              <button
-                type="button"
-                className="fe-modal-cancel"
-                onClick={() => onOpenExternal(details.url)}
-              >
-                Открыть в магазине ↗
-              </button>
-              <button
-                type="button"
-                className="fe-modal-submit"
-                onClick={onClose}
-              >
-                Закрыть
-              </button>
+              <div className="fe-details-footer-left">
+                <button
+                  type="button"
+                  className="fe-details-refresh-btn"
+                  onClick={handleRefreshClick}
+                  disabled={refreshing}
+                >
+                  <svg
+                    viewBox="0 0 16 16"
+                    className={`fe-details-refresh-icon ${
+                      refreshing ? "is-spinning" : ""
+                    }`}
+                    fill="none"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M13.5 8a5.5 5.5 0 1 1-1.35-3.6M13.5 2.5v2.4h-2.4"
+                      stroke="currentColor"
+                      strokeWidth="1.4"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                  <span>{refreshing ? "Обновление..." : "Обновить цену"}</span>
+                </button>
+
+                {refreshStatusText && (
+                  <span className="fe-details-refresh-note">
+                    {refreshStatusText}
+                  </span>
+                )}
+              </div>
+
+              <div className="fe-details-footer-right">
+                <button
+                  type="button"
+                  className="fe-modal-cancel"
+                  onClick={() => onOpenExternal(details.url)}
+                >
+                  Открыть в магазине ↗
+                </button>
+                <button
+                  type="button"
+                  className="fe-modal-submit"
+                  onClick={onClose}
+                >
+                  Закрыть
+                </button>
+              </div>
             </div>
           </div>
         )}
