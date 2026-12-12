@@ -907,6 +907,9 @@ export default function HomePage() {
               onChangeTheme={setTheme}
               snowEnabled={snowActive}
               onToggleSnow={handleToggleSnow}
+              productsCount={products.length}
+              username={user?.username ?? ""}
+              pinnedCount={products.filter((p) => p.is_pinned).length}
             />
           )}
         </section>
