@@ -49,6 +49,8 @@ pub fn run() {
             commands::auth::quick_login,
             commands::auth::forget_last_account,
             commands::auth::change_password,
+            commands::auth::get_account_info,
+            commands::auth::change_email,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

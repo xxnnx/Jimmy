@@ -267,3 +267,94 @@ pub async fn change_password(
 
     Ok(())
 }
+
+#[tauri::command]
+pub async fn get_account_info(
+    pool: State<'_, SqlitePool>,
+) -> Result<(String, String), String> {
+    let (user_id,) = sqlx::query_as::<_, (i64,)>(
+        "SELECT user_id FROM sessions LIMIT 1"
+    )
+    .fetch_optional(pool.inner())
+    .await
+    .map_err(|e| e.to_string())?
+    .ok_or("Сначала войди в аккаунт")?;
+
+    let info = sqlx::query_as::<_, (String, String)>(
+        "SELECT username, email FROM users WHERE id = ?"
+    )
+    .bind(user_id)
+    .fetch_optional(pool.inner())
+    .await
+    .map_err(|e| e.to_string())?
+    .ok_or("Пользователь не найден")?;
+
+    Ok(info)
+}
+
+#[tauri::command]
+pub async fn change_email(
+    new_email: String,
+    current_password: String,
+    pool: State<'_, SqlitePool>,
+) -> Result<String, String> {
+    let clean_email = new_email.trim().to_lowercase();
+
+    if clean_email.is_empty() || current_password.is_empty() {
+        return Err("Заполни все поля".into());
+    }
+
+    if !clean_email.contains('@') || !clean_email.contains('.') {
+        return Err("Введи корректный email".into());
+    }
+
+    let (user_id,) = sqlx::query_as::<_, (i64,)>(
+        "SELECT user_id FROM sessions LIMIT 1"
+    )
+    .fetch_optional(pool.inner())
+    .await
+    .map_err(|e| e.to_string())?
+    .ok_or("Сначала войди в аккаунт")?;
+
+    let (current_email, password_hash) = sqlx::query_as::<_, (String, String)>(
+        "SELECT email, password_hash FROM users WHERE id = ?"
+    )
+    .bind(user_id)
+    .fetch_optional(pool.inner())
+    .await
+    .map_err(|e| e.to_string())?
+    .ok_or("Пользователь не найден")?;
+
+    if current_email == clean_email {
+        return Err("Новая почта совпадает с текущей".into());
+    }
+
+    let parsed_hash = PasswordHash::new(&password_hash)
+        .map_err(|e| e.to_string())?;
+
+    Argon2::default()
+        .verify_password(current_password.as_bytes(), &parsed_hash)
+        .map_err(|_| "Текущий пароль указан неверно".to_string())?;
+
+    let taken = sqlx::query_as::<_, (i64,)>(
+        "SELECT id FROM users WHERE email = ? AND id != ?"
+    )
+    .bind(&clean_email)
+    .bind(user_id)
+    .fetch_optional(pool.inner())
+    .await
+    .map_err(|e| e.to_string())?;
+
+    if taken.is_some() {
+        return Err("Эта почта уже используется".into());
+    }
+
+    sqlx::query("UPDATE users SET email = ? WHERE id = ?")
+        .bind(&clean_email)
+        .bind(user_id)
+        .execute(pool.inner())
+        .await
+        .map_err(|e| e.to_string())?;
+
+    Ok(clean_email)
+}
