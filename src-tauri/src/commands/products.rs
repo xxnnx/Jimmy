@@ -58,6 +58,18 @@ pub async fn add_product(
     .map_err(|e| e.to_string())?
     .ok_or("Сначала войди в аккаунт")?;
 
+    let (products_count,) = sqlx::query_as::<_, (i64,)>(
+        "SELECT COUNT(*) FROM products WHERE user_id = ?"
+    )
+    .bind(session.0)
+    .fetch_one(pool)
+    .await
+    .map_err(|e| e.to_string())?;
+
+    if products_count >= MAX_PRODUCTS {
+        return Err(format!("Можно добавить максимум {MAX_PRODUCTS} товаров"));
+    }
+
     let product = match store.1.as_str() {
         "WILDBERRIES" => wildberries::parse_product(&app, url).await?,
         _ => return Err("Парсер этого магазина пока не реализован".into()),
@@ -713,6 +725,7 @@ async fn ensure_pinned_column(pool: &SqlitePool) -> Result<(), String> {
     Ok(())
 }
 
+const MAX_PRODUCTS: i64 = 30;
 const MAX_PINNED_PRODUCTS: i64 = 3;
 
 #[tauri::command]
