@@ -56,6 +56,8 @@ export default function SettingsSection({
   const displayName = accountUsername || username || "Пользователь";
   const avatarLetter = displayName.trim().slice(0, 1).toUpperCase() || "?";
 
+  const MAX_PRODUCTS = 30;
+
   useEffect(() => {
     Promise.all([getName(), getVersion(), getTauriVersion()])
       .then(([name, version, tauriVer]) => {
@@ -448,7 +450,7 @@ export default function SettingsSection({
                     </span>
                     <div className="fe-account-stat-val">
                       <span>{productsCount}</span>
-                      <span className="fe-account-stat-max">/ 30</span>
+                      <span className="fe-account-stat-max">/ {MAX_PRODUCTS}</span>
                     </div>
                   </div>
 
