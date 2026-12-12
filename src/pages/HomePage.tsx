@@ -196,6 +196,8 @@ export default function HomePage() {
   const [refreshStatus, setRefreshStatus] = useState<RefreshStatus | null>(null);
   const [countdown, setCountdown] = useState("--:--");
 
+  const MAX_PRODUCTS = 30;
+
   const [pupilOffset, setPupilOffset] = useState<{ x: number; y: number }>({
     x: 0,
     y: 0,
@@ -361,7 +363,11 @@ export default function HomePage() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [isModalOpen]);
 
-  function openAddModal() {
+function openAddModal() {
+    if (products.length >= MAX_PRODUCTS) {
+      setError(`Можно добавить максимум ${MAX_PRODUCTS} товаров`);
+      return;
+    }
     setError("");
     setIsModalOpen(true);
   }
@@ -375,6 +381,11 @@ export default function HomePage() {
   async function handleAddProduct(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError("");
+
+    if (products.length >= MAX_PRODUCTS) {
+      setError(`Можно добавить максимум ${MAX_PRODUCTS} товаров`);
+      return;
+    }
 
     if (!productUrl.trim()) {
       setError("Вставь ссылку на товар");
@@ -701,7 +712,7 @@ export default function HomePage() {
               <div className="fe-products-head">
                 <div className="fe-home-stores-head">
                   <h2>Отслеживаемые товары</h2>
-                  <span className="fe-home-count">{products.length}</span>
+                  <span className="fe-home-count">{products.length} / {MAX_PRODUCTS}</span>
                 </div>
               </div>
 
