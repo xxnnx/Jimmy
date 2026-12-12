@@ -1976,7 +1976,6 @@
 
 .fe-cat-square:hover {
   background: var(--glass-bg);
-  border-color: rgba(225, 29, 72, 0.42);
   transform: translateY(-2px);
 }
 
@@ -2044,7 +2043,6 @@
   border-radius: clamp(9px, 0.9vw, 12px);
   color: var(--white);
   background: var(--hover-bg);
-  border: 1px solid var(--glass-border);
   transition:
     border-color 0.16s ease,
     color 0.16s ease,
@@ -2098,7 +2096,7 @@
   padding: 18px 20px;
   border-radius: 16px;
   background: var(--chip-bg);
-  border: 1px solid var(--glass-border);
+  border: 1px solid transparent;
   display: flex;
   flex-direction: column;
 }
@@ -2274,7 +2272,7 @@
   font-weight: 600;
   color: var(--white);
   background: var(--glass-bg);
-  border: 1px solid var(--glass-border);
+  border: 1px solid transparent;
   border-radius: 999px;
   cursor: pointer;
   transition:
@@ -2285,7 +2283,6 @@
 
 .fe-settings-action-btn:hover {
   background: var(--btn-hover-bg);
-  border-color: var(--red);
 }
 
 .fe-settings-action-btn:active {
@@ -2763,10 +2760,9 @@
 .fe-account-stat {
   width: 170px;
   box-sizing: border-box;
-  padding: 11px 14px;
+  padding: 20px 14px;
   border-radius: 12px;
   background: var(--glass-bg);
-  border: 1px solid var(--glass-border);
   display: flex;
   flex-direction: column;
   justify-content: center;

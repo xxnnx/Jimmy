@@ -492,7 +492,7 @@ export default function SettingsSection({
                     <span className="fe-settings-success">{passwordSuccess}</span>
                   ) : (
                     <span className="fe-setting-desc">
-                      Изменение пароля от текущего аккаунта
+                      Сменить пароль у аккаунта
                     </span>
                   )}
                 </div>
