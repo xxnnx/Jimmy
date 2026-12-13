@@ -5,7 +5,7 @@ use std::sync::{Arc, Condvar, Mutex};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tauri::{AppHandle, Emitter, Manager};
 
-use crate::parsers::wildberries;
+use crate::parsers::{ozon, wildberries};
 
 #[tauri::command]
 pub async fn add_product(
@@ -72,6 +72,7 @@ pub async fn add_product(
 
     let product = match store.1.as_str() {
         "WILDBERRIES" => wildberries::parse_product(&app, url).await?,
+        "OZON" => ozon::parse_product(&app, url).await?,
         _ => return Err("Парсер этого магазина пока не реализован".into()),
     };
 
@@ -347,6 +348,7 @@ fn run_price_check_cycle(app: &AppHandle, pool: &SqlitePool) -> (usize, usize) {
     let total = rows.len();
     let mut updated = 0usize;
     let mut wb_session = wildberries::WbSession::new(app);
+    let mut ozon_session = ozon::OzonSession::new(app);
 
     for (index, (id, url, old_price, parser_type)) in rows.into_iter().enumerate() {
         if index > 0 {
@@ -355,6 +357,7 @@ fn run_price_check_cycle(app: &AppHandle, pool: &SqlitePool) -> (usize, usize) {
 
         let parsed_res = match parser_type.as_str() {
             "WILDBERRIES" => wb_session.fetch_product(&url),
+            "OZON" => ozon_session.fetch_product(&url),
             _ => continue,
         };
 
@@ -612,6 +615,7 @@ pub async fn refresh_product(
 
     let parsed = match parser_type.as_str() {
         "WILDBERRIES" => wildberries::parse_product(&app, &url).await?,
+        "OZON" => ozon::parse_product(&app, &url).await?,
         _ => return Err("Парсер этого магазина пока не реализован".into()),
     };
 
