@@ -64,10 +64,12 @@ export default function SettingsSection({
 
   const [appMetrics, setAppMetrics] = useState<AppMetrics | null>(null);
   const uptimeFmt = appMetrics ? formatUptime(appMetrics.uptime_secs) : null;
-  const dbFmt = appMetrics ? formatBytes(appMetrics.db_size_bytes) : null;
+  const [peakCpu, setPeakCpu] = useState(0);
 
   const MAX_PRODUCTS = 30;
-  const MAX_RAM_MB = 350;
+  const MAX_RAM_MB = 650;
+  const MAX_CPU_PERCENT = 40;
+
 
   useEffect(() => {
     Promise.all([getName(), getVersion(), getTauriVersion()])
@@ -106,7 +108,7 @@ export default function SettingsSection({
     const fetchMetrics = () => {
       invoke<AppMetrics>("get_app_metrics")
         .then((data) => {
-          if (active) setAppMetrics(data);
+          if (active) setAppMetrics(data); setPeakCpu((prev) => Math.max(prev, data.cpu_percent));
         })
         .catch(() => {});
     };
@@ -166,6 +168,73 @@ export default function SettingsSection({
     return { num: `${secs}`, unit: "сек" };
   }
 
+  function CpuGaugeCard({
+  cpuPercent,
+  peakCpu,
+}: {
+  cpuPercent: number | null;
+  peakCpu: number;
+}) {
+  const value = cpuPercent ?? 0;
+  const ratio = Math.min(1, Math.max(0, value / MAX_CPU_PERCENT));
+
+  // 0..30% (до 0.75 от 40%) -> зелёная зона, 30..40% -> красная зона справа
+  const rawMainPct = Math.min(100, (ratio / 0.75) * 100);
+  const mainFillPct = value > 0 ? Math.max(4, rawMainPct) : 0;
+  const dangerFillPct =
+    ratio > 0.75 ? Math.min(100, ((ratio - 0.75) / 0.25) * 100) : 0;
+
+  const statusText =
+    cpuPercent === null
+      ? "Замер..."
+      : value >= 30
+        ? "Высокая нагрузка"
+        : value >= 8
+          ? "Активная работа"
+          : "В покое";
+
+  return (
+    <div
+      className="fe-cpu-card"
+      title={`Текущая нагрузка ЦП: ${cpuPercent !== null ? value.toFixed(1) : "—"}% (порог ${MAX_CPU_PERCENT}%)`}
+    >
+      <div className="fe-ram-top">
+        <span className="fe-ram-badge">НАГРУЗКА ЦП</span>
+      </div>
+
+      <div className="fe-cpu-middle">
+        <div className="fe-ram-value-row">
+          <span className="fe-ram-value">
+            {cpuPercent !== null ? value.toFixed(1) : "—"}
+          </span>
+          <span className="fe-ram-unit">%</span>
+          <span className="fe-ram-max">/ {MAX_CPU_PERCENT}</span>
+        </div>
+
+        <p className="fe-cpu-sub">
+          {statusText} · Пик {peakCpu.toFixed(1)}%
+        </p>
+      </div>
+
+      <div className="fe-cpu-bars" aria-hidden="true">
+        <div className="fe-cpu-track-main">
+          <div
+            className="fe-cpu-fill-main"
+            style={{ width: `${mainFillPct.toFixed(1)}%` }}
+          />
+        </div>
+
+        <div className="fe-cpu-track-danger">
+          <div
+            className="fe-cpu-fill-danger"
+            style={{ width: `${dangerFillPct.toFixed(1)}%` }}
+          />
+        </div>
+      </div>
+    </div>
+  );
+}
+
   function RamGaugeCard({ memoryMb }: { memoryMb: number | null }) {
     const value = memoryMb ?? 0;
     const ratio = Math.min(1, Math.max(0, value / MAX_RAM_MB));
@@ -180,9 +249,9 @@ export default function SettingsSection({
     const dotY = cy + r * Math.sin(angleRad);
 
     const tier =
-      value >= 270
+      value >= 550
         ? { label: "Высокая", color: "#e11d48", bg: "rgba(225, 29, 72, 0.16)" }
-        : value >= 180
+        : value >= 400
           ? { label: "Средняя", color: "#f59e0b", bg: "rgba(245, 158, 11, 0.16)" }
           : { label: "Норма", color: "#34d399", bg: "rgba(52, 211, 153, 0.14)" };
 
@@ -256,17 +325,6 @@ export default function SettingsSection({
       </div>
     );
   }
-
-
-function formatBytes(bytes: number) {
-  if (bytes >= 1024 * 1024) {
-    return { num: (bytes / (1024 * 1024)).toFixed(2), unit: "МБ" };
-  }
-  if (bytes >= 1024) {
-    return { num: Math.round(bytes / 1024).toString(), unit: "КБ" };
-  }
-  return { num: String(bytes), unit: "Б" };
-}
 
   function closePasswordModal() {
     if (savingPassword) return;
@@ -812,13 +870,10 @@ function formatBytes(bytes: number) {
                 />
 
                 <div className="fe-about-metric-box">
-                  <span className="fe-about-metric-label">Нагрузка ЦП</span>
-                  <div className="fe-about-metric-val">
-                    <span>
-                      {appMetrics ? appMetrics.cpu_percent.toFixed(1) : "—"}
-                    </span>
-                    <span className="fe-about-metric-unit">%</span>
-                  </div>
+                  <CpuGaugeCard
+                    cpuPercent={appMetrics ? appMetrics.cpu_percent : null}
+                    peakCpu={peakCpu}
+                  />
                 </div>
                 <div className="fe-about-metric-box">
                   <span className="fe-about-metric-label">Время работы</span>
@@ -826,16 +881,6 @@ function formatBytes(bytes: number) {
                     <span>{uptimeFmt ? uptimeFmt.num : "—"}</span>
                     {uptimeFmt?.unit && (
                       <span className="fe-about-metric-unit">{uptimeFmt.unit}</span>
-                    )}
-                  </div>
-                </div>
-
-                <div className="fe-about-metric-box">
-                  <span className="fe-about-metric-label">Размер БД</span>
-                  <div className="fe-about-metric-val">
-                    <span>{dbFmt ? dbFmt.num : "—"}</span>
-                    {dbFmt && (
-                      <span className="fe-about-metric-unit">{dbFmt.unit}</span>
                     )}
                   </div>
                 </div>
