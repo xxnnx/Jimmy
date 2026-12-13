@@ -2822,9 +2822,10 @@
 }
 
 .fe-about-metric-box {
-  width: 156px;
+  width: 145px;
+  height: 145px;
   box-sizing: border-box;
-  padding: 12px 14px;
+  padding: 10px 14px;
   border-radius: 12px;
   background: var(--glass-bg);
   border: 1px solid var(--glass-border);
@@ -2846,7 +2847,7 @@
   gap: 4px;
   font-size: 22px;
   font-weight: 800;
-  line-height: 1.15;
+  line-height: 01.15;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
   color: var(--white);
@@ -2873,11 +2874,12 @@
 .fe-about-metrics {
   display: flex;
   align-items: stretch;
+  flex-wrap: wrap;
   gap: 12px;
 }
 
 .fe-ram-card {
-  width: 210px;
+  width: 200px;
   min-height: 204px;
   flex-shrink: 0;
   box-sizing: border-box;
@@ -2888,6 +2890,71 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+}
+
+.fe-cpu-middle {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: auto 0;
+  padding: 8px 0;
+}
+
+.fe-cpu-sub {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.fe-cpu-bars {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+}
+
+.fe-cpu-track-main,
+.fe-cpu-track-danger {
+  position: relative;
+  height: 12px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--hover-bg);
+}
+
+.fe-cpu-track-main {
+  flex: 3;
+  border: 1px solid rgba(52, 211, 153, 0.25);
+}
+
+.fe-cpu-track-danger {
+  flex: 1;
+  border: 1px solid rgba(225, 29, 72, 0.4);
+  background: linear-gradient(
+    90deg,
+    rgba(225, 29, 72, 0.12) 0%,
+    transparent 100%
+  );
+}
+
+.fe-cpu-fill-main {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    rgba(16, 185, 129, 0.16) 0%,
+    #10b981 55%,
+    #34d399 100%
+  );
+  transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.fe-cpu-fill-danger {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #e11d48 0%, #fb7185 100%);
+  transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .fe-ram-top {
@@ -2993,15 +3060,17 @@
 }
 
 .fe-about-side-metrics {
-  flex: 1;
-  min-width: 0;
-  display: grid;
+  flex: 1 1 155px;
+  min-width: 150px;
+  display: flex;
+  flex-direction: column;
   grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
   align-content: start;
   gap: 10px;
 }
 
 .fe-about-side-metrics .fe-about-metric-box {
+  flex: 1;
   width: auto;
 }
 
@@ -3010,8 +3079,57 @@
     flex-direction: column;
   }
 
-  .fe-ram-card {
+  .fe-ram-card, 
+  .fe-cpu-card {
     width: 100%;
     min-height: 190px;
   }
+
+  .fe-about-side-metrics {
+    flex: 1 1 100%;
+    flex-direction: row;
+  }
+}
+
+.fe-ram-card {
+  width: 145px;
+  min-height: 145px;
+  height: 145px;
+  padding: 10px 12px;
+  gap: 2px;
+}
+
+.fe-ram-card .fe-ram-badge {
+  padding: 2px 7px;
+  font-size: 8.5px;
+}
+
+.fe-ram-card .fe-ram-value-row {
+  margin-top: 2px;
+}
+
+.fe-ram-card .fe-ram-value {
+  font-size: 22px;
+}
+
+.fe-ram-card .fe-ram-unit {
+  font-size: 11px;
+}
+
+.fe-ram-card .fe-ram-max {
+  font-size: 10px;
+}
+
+.fe-ram-card .fe-ram-arc-wrap {
+  margin: 0;
+}
+
+.fe-ram-card .fe-ram-svg {
+  width: 100%;
+  height: 58px;
+}
+
+.fe-ram-card .fe-ram-status-pill {
+  padding: 2px 8px;
+  font-size: 9.5px;
 }
