@@ -31,3 +31,4 @@ rand = "0.10.4"
 argon2 = { version = "0.5", features = ["std", "password-hash"] }
 url = "2"
 reqwest = { version = "0.12", features = ["rustls-tls", "json"] }
+sysinfo = "0.33"

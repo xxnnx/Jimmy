@@ -2814,3 +2814,322 @@
     flex: 1 1 130px;
   }
 }
+
+.fe-about-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.fe-about-metric-box {
+  width: 145px;
+  height: 145px;
+  box-sizing: border-box;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+}
+
+.fe-about-metric-label {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.fe-about-metric-val {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 01.15;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--white);
+}
+
+.fe-about-metric-unit {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.fe-about-metrics + .fe-setting-row {
+  padding-top: 14px;
+  border-top: 1px solid var(--divider);
+}
+
+@media (max-width: 560px) {
+  .fe-about-metric-box {
+    width: auto;
+    flex: 1 1 130px;
+  }
+}
+
+.fe-about-metrics {
+  display: flex;
+  align-items: stretch;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.fe-ram-card {
+  width: 200px;
+  min-height: 204px;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  padding: 14px 14px 12px;
+  border-radius: 16px;
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.fe-cpu-middle {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: auto 0;
+  padding: 8px 0;
+}
+
+.fe-cpu-sub {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.fe-cpu-bars {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+}
+
+.fe-cpu-track-main,
+.fe-cpu-track-danger {
+  position: relative;
+  height: 12px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--hover-bg);
+}
+
+.fe-cpu-track-main {
+  flex: 3;
+  border: 1px solid rgba(52, 211, 153, 0.25);
+}
+
+.fe-cpu-track-danger {
+  flex: 1;
+  border: 1px solid rgba(225, 29, 72, 0.4);
+  background: linear-gradient(
+    90deg,
+    rgba(225, 29, 72, 0.12) 0%,
+    transparent 100%
+  );
+}
+
+.fe-cpu-fill-main {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    rgba(16, 185, 129, 0.16) 0%,
+    #10b981 55%,
+    #34d399 100%
+  );
+  transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.fe-cpu-fill-danger {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #e11d48 0%, #fb7185 100%);
+  transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.fe-ram-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.fe-ram-badge {
+  padding: 4px 9px;
+  border-radius: 999px;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--white);
+  background: var(--hover-bg);
+  border: 1px solid var(--glass-border);
+}
+
+.fe-ram-value-row {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.fe-ram-value {
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  color: var(--white);
+}
+
+.fe-ram-unit {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--white);
+}
+
+.fe-ram-max {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.fe-ram-arc-wrap {
+  width: 100%;
+  margin: 2px 0 -4px;
+}
+
+.fe-ram-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  overflow: visible;
+}
+
+.fe-ram-dot-group {
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.fe-ram-dot-halo {
+  fill: rgba(255, 255, 255, 0.14);
+  stroke: rgba(255, 255, 255, 0.42);
+  stroke-width: 1.25;
+}
+
+.fe-ram-dot-core {
+  fill: #ffffff;
+}
+
+.fe-home[data-theme="light"] .fe-ram-dot-halo {
+  fill: rgba(10, 10, 13, 0.1);
+  stroke: rgba(10, 10, 13, 0.28);
+}
+
+.fe-home[data-theme="light"] .fe-ram-dot-core {
+  fill: #0a0a0d;
+}
+
+.fe-ram-bottom {
+  display: flex;
+  justify-content: center;
+}
+
+.fe-ram-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+.fe-ram-status-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+}
+
+.fe-about-side-metrics {
+  flex: 1 1 155px;
+  min-width: 150px;
+  display: flex;
+  flex-direction: column;
+  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+  align-content: start;
+  gap: 10px;
+}
+
+.fe-about-side-metrics .fe-about-metric-box {
+  flex: 1;
+  width: auto;
+}
+
+@media (max-width: 640px) {
+  .fe-about-metrics {
+    flex-direction: column;
+  }
+
+  .fe-ram-card, 
+  .fe-cpu-card {
+    width: 100%;
+    min-height: 190px;
+  }
+
+  .fe-about-side-metrics {
+    flex: 1 1 100%;
+    flex-direction: row;
+  }
+}
+
+.fe-ram-card {
+  width: 145px;
+  min-height: 145px;
+  height: 145px;
+  padding: 10px 12px;
+  gap: 2px;
+}
+
+.fe-ram-card .fe-ram-badge {
+  padding: 2px 7px;
+  font-size: 8.5px;
+}
+
+.fe-ram-card .fe-ram-value-row {
+  margin-top: 2px;
+}
+
+.fe-ram-card .fe-ram-value {
+  font-size: 22px;
+}
+
+.fe-ram-card .fe-ram-unit {
+  font-size: 11px;
+}
+
+.fe-ram-card .fe-ram-max {
+  font-size: 10px;
+}
+
+.fe-ram-card .fe-ram-arc-wrap {
+  margin: 0;
+}
+
+.fe-ram-card .fe-ram-svg {
+  width: 100%;
+  height: 58px;
+}
+
+.fe-ram-card .fe-ram-status-pill {
+  padding: 2px 8px;
+  font-size: 9.5px;
+}
