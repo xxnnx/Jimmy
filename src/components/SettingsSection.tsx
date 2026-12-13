@@ -16,6 +16,12 @@ type Props = {
   pinnedCount: number;
 };
 
+type AppMetrics = {
+  memory_mb: number;
+  cpu_percent: number;
+  uptime_secs: number;
+  db_size_bytes: number;
+};
 export default function SettingsSection({
   theme,
   onChangeTheme,
@@ -56,7 +62,12 @@ export default function SettingsSection({
   const displayName = accountUsername || username || "Пользователь";
   const avatarLetter = displayName.trim().slice(0, 1).toUpperCase() || "?";
 
+  const [appMetrics, setAppMetrics] = useState<AppMetrics | null>(null);
+  const uptimeFmt = appMetrics ? formatUptime(appMetrics.uptime_secs) : null;
+  const dbFmt = appMetrics ? formatBytes(appMetrics.db_size_bytes) : null;
+
   const MAX_PRODUCTS = 30;
+  const MAX_RAM_MB = 350;
 
   useEffect(() => {
     Promise.all([getName(), getVersion(), getTauriVersion()])
@@ -88,6 +99,28 @@ export default function SettingsSection({
   }, []);
 
   useEffect(() => {
+    if (selectedCategory !== "about") return;
+
+    let active = true;
+
+    const fetchMetrics = () => {
+      invoke<AppMetrics>("get_app_metrics")
+        .then((data) => {
+          if (active) setAppMetrics(data);
+        })
+        .catch(() => {});
+    };
+
+    fetchMetrics();
+    const timer = setInterval(fetchMetrics, 1000);
+
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, [selectedCategory]);
+
+  useEffect(() => {
     if (!isPasswordModalOpen && !isEmailModalOpen) return;
 
     function onKeyDown(e: KeyboardEvent) {
@@ -116,6 +149,124 @@ export default function SettingsSection({
     setConfirmPassword("");
     setIsPasswordModalOpen(true);
   }
+
+  function formatUptime(totalSecs: number) {
+    const days = Math.floor(totalSecs / 86400);
+    const hours = Math.floor((totalSecs % 86400) / 3600);
+    const mins = Math.floor((totalSecs % 3600) / 60);
+    const secs = totalSecs % 60;
+
+    if (days > 0) return { num: `${days}д ${hours}ч`, unit: "" };
+    if (hours > 0) {
+      return { num: `${hours}ч ${String(mins).padStart(2, "0")}м`, unit: "" };
+    }
+    if (mins > 0) {
+      return { num: `${mins}м ${String(secs).padStart(2, "0")}с`, unit: "" };
+    }
+    return { num: `${secs}`, unit: "сек" };
+  }
+
+  function RamGaugeCard({ memoryMb }: { memoryMb: number | null }) {
+    const value = memoryMb ?? 0;
+    const ratio = Math.min(1, Math.max(0, value / MAX_RAM_MB));
+
+    // Дуга от -130° (левый край) до -50° (правый край) в viewBox 200x100
+    const cx = 100;
+    const cy = 155;
+    const r = 128;
+    const angleDeg = -130 + ratio * 80;
+    const angleRad = (angleDeg * Math.PI) / 180;
+    const dotX = cx + r * Math.cos(angleRad);
+    const dotY = cy + r * Math.sin(angleRad);
+
+    const tier =
+      value >= 270
+        ? { label: "Высокая", color: "#e11d48", bg: "rgba(225, 29, 72, 0.16)" }
+        : value >= 180
+          ? { label: "Средняя", color: "#f59e0b", bg: "rgba(245, 158, 11, 0.16)" }
+          : { label: "Норма", color: "#34d399", bg: "rgba(52, 211, 153, 0.14)" };
+
+    return (
+      <div
+        className="fe-ram-card"
+        title={`Используется ${memoryMb !== null ? Math.round(value) : "—"} из ${MAX_RAM_MB} МБ`}
+      >
+        <div className="fe-ram-top">
+          <span className="fe-ram-badge">ПАМЯТЬ (RAM)</span>
+        </div>
+
+        <div className="fe-ram-value-row">
+          <span className="fe-ram-value">
+            {memoryMb !== null ? Math.round(value) : "—"}
+          </span>
+          <span className="fe-ram-unit">МБ</span>
+          <span className="fe-ram-max">/ {MAX_RAM_MB}</span>
+        </div>
+
+        <div className="fe-ram-arc-wrap">
+          <svg viewBox="0 0 200 92" className="fe-ram-svg" aria-hidden="true">
+            <defs>
+              <linearGradient id="feRamStrokeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stopColor={tier.color} stopOpacity="0.08" />
+                <stop offset="22%" stopColor={tier.color} stopOpacity="0.85" />
+                <stop offset="50%" stopColor="#ffffff" stopOpacity="0.95" />
+                <stop offset="78%" stopColor={tier.color} stopOpacity="0.85" />
+                <stop offset="100%" stopColor={tier.color} stopOpacity="0.08" />
+              </linearGradient>
+
+              <radialGradient id="feRamGlowGrad" cx="50%" cy="22%" r="65%">
+                <stop offset="0%" stopColor={tier.color} stopOpacity="0.34" />
+                <stop offset="65%" stopColor={tier.color} stopOpacity="0.1" />
+                <stop offset="100%" stopColor={tier.color} stopOpacity="0" />
+              </radialGradient>
+            </defs>
+
+            <path
+              d="M 17.7 56.9 A 128 128 0 0 1 182.3 56.9 L 182.3 90 L 17.7 90 Z"
+              fill="url(#feRamGlowGrad)"
+            />
+
+            <path
+              d="M 17.7 56.9 A 128 128 0 0 1 182.3 56.9"
+              fill="none"
+              stroke="url(#feRamStrokeGrad)"
+              strokeWidth="3.2"
+              strokeLinecap="round"
+            />
+
+            <g
+              className="fe-ram-dot-group"
+              style={{ transform: `translate(${dotX.toFixed(2)}px, ${dotY.toFixed(2)}px)` }}
+            >
+              <circle cx="0" cy="0" r="10.5" className="fe-ram-dot-halo" />
+              <circle cx="0" cy="0" r="4.6" className="fe-ram-dot-core" />
+            </g>
+          </svg>
+        </div>
+
+        <div className="fe-ram-bottom">
+          <span
+            className="fe-ram-status-pill"
+            style={{ color: tier.color, background: tier.bg }}
+          >
+            <span className="fe-ram-status-dot" style={{ background: tier.color }} />
+            {memoryMb !== null ? tier.label : "Замер..."}
+          </span>
+        </div>
+      </div>
+    );
+  }
+
+
+function formatBytes(bytes: number) {
+  if (bytes >= 1024 * 1024) {
+    return { num: (bytes / (1024 * 1024)).toFixed(2), unit: "МБ" };
+  }
+  if (bytes >= 1024) {
+    return { num: Math.round(bytes / 1024).toString(), unit: "КБ" };
+  }
+  return { num: String(bytes), unit: "Б" };
+}
 
   function closePasswordModal() {
     if (savingPassword) return;
@@ -651,8 +802,42 @@ export default function SettingsSection({
                 <div className="fe-setting-info">
                   <span className="fe-setting-title">Площадки</span>
                   <span className="fe-setting-desc">
-                    Активен Wildberries · В планах Ozon и Л’Этуаль
+                    Активен Wildberries, Ozon · В планах Л’Этуаль и другие площадки
                   </span>
+                </div>
+              </div>
+              <div className="fe-about-metrics">
+                <RamGaugeCard
+                  memoryMb={appMetrics ? appMetrics.memory_mb : null}
+                />
+
+                <div className="fe-about-metric-box">
+                  <span className="fe-about-metric-label">Нагрузка ЦП</span>
+                  <div className="fe-about-metric-val">
+                    <span>
+                      {appMetrics ? appMetrics.cpu_percent.toFixed(1) : "—"}
+                    </span>
+                    <span className="fe-about-metric-unit">%</span>
+                  </div>
+                </div>
+                <div className="fe-about-metric-box">
+                  <span className="fe-about-metric-label">Время работы</span>
+                  <div className="fe-about-metric-val">
+                    <span>{uptimeFmt ? uptimeFmt.num : "—"}</span>
+                    {uptimeFmt?.unit && (
+                      <span className="fe-about-metric-unit">{uptimeFmt.unit}</span>
+                    )}
+                  </div>
+                </div>
+
+                <div className="fe-about-metric-box">
+                  <span className="fe-about-metric-label">Размер БД</span>
+                  <div className="fe-about-metric-val">
+                    <span>{dbFmt ? dbFmt.num : "—"}</span>
+                    {dbFmt && (
+                      <span className="fe-about-metric-unit">{dbFmt.unit}</span>
+                    )}
+                  </div>
                 </div>
               </div>
             </div>
