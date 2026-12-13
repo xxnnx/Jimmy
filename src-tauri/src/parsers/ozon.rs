@@ -305,22 +305,28 @@ const OZON_PAGE_SCRIPT: &str = r#"
       return;
     }
 
-    const ld = tryReadJsonLd();
-    if (ld) {
-      send(ld);
-      return;
-    }
-
     const heading = document.querySelector('[data-widget="webProductHeading"] h1');
     const priceWidget = document.querySelector('[data-widget="webPrice"]');
     if (heading && priceWidget) {
+      // Короткая пауза, чтобы успел долететь XHR widgetStates, если он уже в пути
+      await sleep(150);
+      if (window.__ozonResultSent) return;
+      if (window.__ozonCapturedProduct) {
+        const d = window.__ozonCapturedProduct;
+        send({ name: d.name, price: d.price, image_url: d.image_url || getImage() });
+        return;
+      }
+      const ssrLate = tryReadSsrStates();
+      if (ssrLate) {
+        send(ssrLate);
+        return;
+      }
       break;
     }
 
     await sleep(180);
   }
 
-  // Проверка на жёсткую страницу антибота Ozon
   const bodyText = (document.body?.innerText || "").toLowerCase();
   if (
     bodyText.includes("доступ ограничен") ||
@@ -343,6 +349,11 @@ const OZON_PAGE_SCRIPT: &str = r#"
   const name = titleEl?.innerText?.trim();
 
   if (!name || name.length < 3) {
+    const ld = tryReadJsonLd();
+    if (ld) {
+      send(ld);
+      return;
+    }
     send({ error: "Не удалось получить название товара на Ozon" });
     return;
   }
@@ -350,23 +361,47 @@ const OZON_PAGE_SCRIPT: &str = r#"
   let price = null;
   const priceWidget = document.querySelector('[data-widget="webPrice"]');
   if (priceWidget) {
-    // Пробуем найти цену в элементах, игнорируя зачёркнутую (<s>/<del>)
+    const foundPrices = [];
     const candidates = priceWidget.querySelectorAll("span, div");
     for (const el of candidates) {
       if (el.closest("s, del")) continue;
       if (el.children.length > 0) continue;
-      const p = parseRub(el.innerText);
-      if (p) {
-        price = p;
-        break;
+
+      const text = (el.innerText || "").trim();
+      const lower = text.toLowerCase();
+      if (
+        lower.includes("/мес") ||
+        lower.includes("в месяц") ||
+        lower.includes("платеж") ||
+        lower.includes("рассроч") ||
+        lower.includes("долями") ||
+        lower.includes("сплит")
+      ) {
+        continue;
       }
+
+      const style = window.getComputedStyle(el);
+      if (style.textDecorationLine && style.textDecorationLine.includes("line-through")) {
+        continue;
+      }
+
+      const p = parseRub(text);
+      if (p) foundPrices.push(p);
     }
-    if (!price) {
+
+    if (foundPrices.length > 0) {
+      price = Math.min(...foundPrices);
+    } else {
       price = parseRub(priceWidget.innerText);
     }
   }
 
   if (!price) {
+    const ld = tryReadJsonLd();
+    if (ld) {
+      send(ld);
+      return;
+    }
     send({ error: "Не удалось получить цену товара на Ozon (возможно, нет в наличии)" });
     return;
   }
