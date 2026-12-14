@@ -10,6 +10,8 @@ import HomePage from "./pages/HomePage";
 import ProtectedRoute from "./components/auth/ProtectedRoute";
 import TitleBar from "./components/TitleBar";
 
+import SplashScreen from "./components/SplashScreen";
+
 export const SNOW_TOGGLE_EVENT = "fe:toggle-snow";
 
 function App() {
@@ -30,34 +32,33 @@ function App() {
     return () => window.removeEventListener(SNOW_TOGGLE_EVENT, handleToggle);
   }, []);
 
-  if (loading) {
-    return <p>Загрузка fairEye...</p>;
-  }
-
   return (
     <div className="app-shell">
       <TitleBar />
       <SnowOverlay enabled={snowEnabled} />
+      <SplashScreen />
 
-      <div className="app-content">
-        <Routes>
-          <Route
-            path="/login"
-            element={user ? <Navigate to="/" replace /> : <LoginPage />}
-          />
+      {!loading && (
+        <div className="app-content">
+          <Routes>
+            <Route
+              path="/login"
+              element={user ? <Navigate to="/" replace /> : <LoginPage />}
+            />
 
-          <Route
-            path="/register"
-            element={user ? <Navigate to="/" replace /> : <RegisterPage />}
-          />
+            <Route
+              path="/register"
+              element={user ? <Navigate to="/" replace /> : <RegisterPage />}
+            />
 
-          <Route element={<ProtectedRoute />}>
-            <Route path="/" element={<HomePage />} />
-          </Route>
+            <Route element={<ProtectedRoute />}>
+              <Route path="/" element={<HomePage />} />
+            </Route>
 
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-      </div>
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </div>
+      )}
     </div>
   );
 }
