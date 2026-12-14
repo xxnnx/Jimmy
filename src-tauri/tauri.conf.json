@@ -13,6 +13,7 @@
     "windows": [
       {
         "title": "fairEye",
+        "backgroundColor": "#050507",
         "width": 1000,
         "height": 650,
         "resizable": true,

@@ -289,7 +289,6 @@ const OZON_PAGE_SCRIPT: &str = r#"
     return null;
   };
 
-  // Ждём до ~8 сек (учитывая возможный 1-2 сек JS-челлендж Ozon)
   for (let i = 0; i < 45; i++) {
     if (window.__ozonResultSent) return;
 
