@@ -98,9 +98,11 @@ const INIT_SCRIPT: &str = r#"
       if (prices.length === 0) return;
 
       const price = Math.min(...prices);
-      const name = item.brand && !item.name.toLowerCase().includes(item.brand.toLowerCase())
-        ? item.brand + " / " + item.name
-        : item.name;
+      const seller = (item.supplier || item.brand || "").trim();
+      const cleanTitle = item.name.trim();
+      const name = seller
+        ? seller + " / " + cleanTitle
+        : cleanTitle;
 
       window.__wbCapturedProduct = { nm_id: nmId, name, price };
 
