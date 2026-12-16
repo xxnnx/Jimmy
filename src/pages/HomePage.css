@@ -3330,7 +3330,6 @@
   font-weight: 700;
   line-height: 1.32;
   height: 2.64em;
-  -webkit-line-clamp: 2;
 }
 
 .fe-product-price-row {
@@ -3489,4 +3488,21 @@
   padding: 3px 8px;
   font-size: 10.5px;
   border-radius: 7px;
+}
+
+.fe-details-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.fe-details-seller-pill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--store-tag-color);
+  background: transparent;
+  border: 1px solid var(--hover-bg);
 }

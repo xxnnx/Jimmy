@@ -52,6 +52,20 @@ function formatDateTime(raw: string) {
   });
 }
 
+function splitProductTitle(fullName: string, fallbackStore: string) {
+  const sepIndex = fullName.indexOf(" / ");
+  if (sepIndex > 0) {
+    return {
+      seller: fullName.slice(0, sepIndex).trim(),
+      title: fullName.slice(sepIndex + 3).trim(),
+    };
+  }
+  return {
+    seller: fallbackStore,
+    title: fullName,
+  };
+}
+
 function PriceChart({
   history,
   targetPrice,
@@ -360,6 +374,9 @@ export default function ProductDetailsModal({
         .reverse()
     : [];
 
+    const parsedTitle = details ? splitProductTitle(details.name, details.store_name) : null;
+    const hasSeparateSeller = Boolean(details && parsedTitle && parsedTitle.seller.toLowerCase() !== details.store_name.trim().toLowerCase());
+
   return (
     <div
       className="fe-modal-backdrop"
@@ -375,13 +392,24 @@ export default function ProductDetailsModal({
         <div className="fe-modal-top fe-details-top">
           <div className="fe-details-head-meta">
             {details && (
-              <span className="fe-product-store">
-                <span className="fe-product-store-dot" aria-hidden="true" />
-                {details.store_name}
-              </span>
+              <div className="fe-details-badges">
+                <span className="fe-product-store">
+                  <span className="fe-product-store-dot" aria-hidden="true" />
+                  {details.store_name}
+                </span>
+
+                {hasSeparateSeller && parsedTitle && (
+                  <span className="fe-details-seller-pill">
+                    {parsedTitle.seller}
+                  </span>
+                )}
+              </div>
             )}
+
             <h3 id="fe-details-title">
-              {loading ? "Загрузка..." : details?.name || "Информация о товаре"}
+              {loading
+                ? "Загрузка..."
+                : parsedTitle?.title || "Информация о товаре"}
             </h3>
           </div>
 
