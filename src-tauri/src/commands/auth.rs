@@ -358,3 +358,57 @@ pub async fn change_email(
 
     Ok(clean_email)
 }
+
+#[tauri::command]
+pub async fn change_username(new_username: String, current_password: String, pool: State<'_, SqlitePool>,) -> Result<String, String> {
+    let clean_name = new_username.trim();
+
+    if clean_name.is_empty() || current_password.is_empty() { return Err("Заполни все поля".into()); }
+    if clean_name.len() < 3 { return Err("Имя должно содержать минимум 3 символа".into()); }
+    if clean_name.len() > 32 { return Err("Имя слишком длинное (максимум 32 символа)".into()); }
+
+    let (user_id,) = sqlx::query_as::<_, (i64,)>( "SELECT user_id FROM sessions LIMIT 1" )
+    .fetch_optional(pool.inner())
+    .await
+    .map_err(|e| e.to_string())?
+    .ok_or("Сначала войди в аккаунт")?;
+
+    let (current_name, password_hash) = sqlx::query_as::<_, (String, String)>(
+        "SELECT username, password_hash FROM users WHERE id = ?"
+    )
+    .bind(user_id)
+    .fetch_optional(pool.inner())
+    .await
+    .map_err(|e| e.to_string())?
+    .ok_or("Пользователь не найден")?;
+
+    if current_name == clean_name { return Err("Новое имя совпадает с текущим".into()); }
+
+    let parsed_hash = PasswordHash::new(&password_hash).map_err(|e| e.to_string())?;
+
+    Argon2::default()
+        .verify_password(current_password.as_bytes(), &parsed_hash)
+        .map_err(|_| "Текущий пароль указан неверно".to_string())?;
+
+    let taken = sqlx::query_as::<_, (i64,)>(
+        "SELECT id FROM users WHERE LOWER(username) = LOWER(?) AND id != ?"
+    )
+    .bind(clean_name)
+    .bind(user_id)
+    .fetch_optional(pool.inner())
+    .await
+    .map_err(|e| e.to_string())?;
+
+    if taken.is_some() {
+        return Err("Это имя уже занято другим пользователем".into());
+    }
+
+    sqlx::query("UPDATE users SET username = ? WHERE id = ?")
+        .bind(clean_name)
+        .bind(user_id)
+        .execute(pool.inner())
+        .await
+        .map_err(|e| e.to_string())?;
+
+    Ok(clean_name.to_string())
+}
