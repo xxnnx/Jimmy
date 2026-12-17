@@ -16,8 +16,10 @@ jobs:
         include:
           - platform: windows-latest
             args: ""
+            targets: ""
           - platform: macos-latest
             args: "--target universal-apple-darwin"
+            targets: "x86_64-apple-darwin,aarch64-apple-darwin"
 
     runs-on: ${{ matrix.platform }}
 
@@ -27,8 +29,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+          cache: "npm"
 
       - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.targets }}
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: "src-tauri -> target"
 
       - run: npm ci
 
