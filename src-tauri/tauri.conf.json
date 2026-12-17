@@ -2,7 +2,7 @@
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "fair-eye",
   "version": "0.1.0",
-  "identifier": "com.tauri.dev",
+  "identifier": "com.jimmy.app",
   "build": {
     "frontendDist": "../build",
     "devUrl": "http://localhost:5173",
@@ -27,6 +27,7 @@
     }
   },
   "bundle": {
+    "createUpdaterArtifacts": true,
     "active": true,
     "targets": "all",
     "icon": [
@@ -38,6 +39,18 @@
     ],
     "android": {
       "debugApplicationIdSuffix": ".debug"
+    }
+  },
+  "plugins": {
+    "updater": {
+      "requireSignedVersion": true,
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IERCNDBFMzc4MTA5RTE1QjcKUldTM0ZaNFFlT05BMnhBZ0lrMFZCc0tOTnltOGRoOUZUdENSWlBrb200ZnhlR216YTFRY1ZxNDcK%faireye.key.pub",
+      "endpoints": [
+        "https://github.com/xxnnx/Jimmy/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
     }
   }
 }

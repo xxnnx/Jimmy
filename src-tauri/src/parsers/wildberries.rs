@@ -6,8 +6,7 @@ use std::time::{Duration, Instant};
 
 use serde::Deserialize;
 use tauri::{
-    webview::PageLoadEvent, AppHandle, Manager, WebviewUrl, WebviewWindow,
-    WebviewWindowBuilder,
+    AppHandle, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder, webview::PageLoadEvent,
 };
 use url::Url;
 
@@ -262,7 +261,10 @@ impl WbSession {
     pub fn new(app: &AppHandle) -> Self {
         Self {
             app: app.clone(),
-            label: format!("wb-parser-{}", WINDOW_COUNTER.fetch_add(1, Ordering::Relaxed)),
+            label: format!(
+                "wb-parser-{}",
+                WINDOW_COUNTER.fetch_add(1, Ordering::Relaxed)
+            ),
             window: None,
             rx: None,
         }
@@ -284,39 +286,37 @@ impl WbSession {
             let tx_nav = tx.clone();
             let tx_load = tx;
 
-            let win = WebviewWindowBuilder::new(
-                &self.app,
-                &self.label,
-                WebviewUrl::External(target_url),
-            )
-            .visible(false)
-            .inner_size(960.0, 640.0)
-            .initialization_script(INIT_SCRIPT)
-            .on_navigation(move |nav_url| {
-                if nav_url.host_str() == Some("wb-result.invalid") {
-                    if let Some((_, raw)) = nav_url.query_pairs().find(|(k, _)| k == "data") {
-                        let _ = tx_nav.send(Ok(raw.into_owned()));
-                    }
-                    return false;
-                }
-                true
-            })
-            .on_page_load(move |window, payload| {
-                if let PageLoadEvent::Finished = payload.event() {
-                    let is_wb = payload
-                        .url()
-                        .host_str()
-                        .map(|h| h.contains("wildberries"))
-                        .unwrap_or(false);
-                    if is_wb {
-                        if let Err(e) = window.eval(PAGE_SCRIPT) {
-                            let _ = tx_load.send(Err(format!("Ошибка выполнения JS: {e}")));
+            let win =
+                WebviewWindowBuilder::new(&self.app, &self.label, WebviewUrl::External(target_url))
+                    .visible(false)
+                    .inner_size(960.0, 640.0)
+                    .initialization_script(INIT_SCRIPT)
+                    .on_navigation(move |nav_url| {
+                        if nav_url.host_str() == Some("wb-result.invalid") {
+                            if let Some((_, raw)) = nav_url.query_pairs().find(|(k, _)| k == "data")
+                            {
+                                let _ = tx_nav.send(Ok(raw.into_owned()));
+                            }
+                            return false;
                         }
-                    }
-                }
-            })
-            .build()
-            .map_err(|e| format!("Не удалось открыть WebView: {e}"))?;
+                        true
+                    })
+                    .on_page_load(move |window, payload| {
+                        if let PageLoadEvent::Finished = payload.event() {
+                            let is_wb = payload
+                                .url()
+                                .host_str()
+                                .map(|h| h.contains("wildberries"))
+                                .unwrap_or(false);
+                            if is_wb {
+                                if let Err(e) = window.eval(PAGE_SCRIPT) {
+                                    let _ = tx_load.send(Err(format!("Ошибка выполнения JS: {e}")));
+                                }
+                            }
+                        }
+                    })
+                    .build()
+                    .map_err(|e| format!("Не удалось открыть WebView: {e}"))?;
 
             self.window = Some(win);
             self.rx = Some(rx);
@@ -327,14 +327,14 @@ impl WbSession {
 
         loop {
             let Some(remaining) = deadline.checked_duration_since(Instant::now()) else {
-                return Err("Таймаут загрузки страницы Wildberries (возможно, антибот/капча)".into());
+                return Err(
+                    "Таймаут загрузки страницы Wildberries (возможно, антибот/капча)".into(),
+                );
             };
 
-            let raw_json = rx
-                .recv_timeout(remaining)
-                .map_err(|_| {
-                    "Таймаут загрузки страницы Wildberries (возможно, антибот/капча)".to_string()
-                })??;
+            let raw_json = rx.recv_timeout(remaining).map_err(|_| {
+                "Таймаут загрузки страницы Wildberries (возможно, антибот/капча)".to_string()
+            })??;
 
             let payload: WebViewPayload = serde_json::from_str(&raw_json)
                 .map_err(|e| format!("Ошибка разбора ответа WebView: {e}"))?;
@@ -353,7 +353,10 @@ impl WbSession {
             let name = payload.name.ok_or("Не удалось получить название товара")?;
             let price = payload.price.ok_or("Не удалось получить цену товара")?;
 
-            println!("WB PARSED: id={}, name='{}', price={} копеек", nm_id, name, price);
+            println!(
+                "WB PARSED: id={}, name='{}', price={} копеек",
+                nm_id, name, price
+            );
 
             return Ok(ParsedProduct {
                 name,

@@ -31,3 +31,7 @@ rand = "0.10.4"
 argon2 = { version = "0.5", features = ["std", "password-hash"] }
 url = "2"
 reqwest = { version = "0.12", features = ["rustls-tls", "json"] }
+tauri-plugin-process = "2"
+
+[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
+tauri-plugin-updater = "2"

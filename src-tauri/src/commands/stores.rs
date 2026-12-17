@@ -10,8 +10,10 @@ pub struct Store {
 }
 
 #[tauri::command]
-pub async fn get_stores(pool: State<'_, SqlitePool>,) -> Result<Vec<Store>, String> {
-    let stores = sqlx::query_as::<_, Store>("SELECT id, name, base_url, parser_type FROM stores WHERE is_active = 1")
+pub async fn get_stores(pool: State<'_, SqlitePool>) -> Result<Vec<Store>, String> {
+    let stores = sqlx::query_as::<_, Store>(
+        "SELECT id, name, base_url, parser_type FROM stores WHERE is_active = 1",
+    )
     .fetch_all(pool.inner())
     .await
     .map_err(|e| e.to_string())?;

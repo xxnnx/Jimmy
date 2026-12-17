@@ -1,3 +1,3 @@
 pub mod auth;
-pub mod stores;
 pub mod products;
+pub mod stores;
