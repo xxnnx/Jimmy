@@ -306,6 +306,18 @@ export default function ProductDetailsModal({
     setRefreshError("");
   }, [details?.id]);
 
+useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key !== "Escape") return;
+      if (!refreshing) {
+        onClose();
+      }
+    }
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isEditingTarget, refreshing, onClose]);
+
   function openTargetEditor() {
     if (!details) return;
     setTargetInput(
