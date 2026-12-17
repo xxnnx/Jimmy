@@ -145,14 +145,6 @@ function ScannerMark() {
   );
 }
 
-const PINNED_SHAPES = [
-  "M13 88C11 82 8 78 6 74c4-8 7-18 7-32-1-20-11-36-23-50 22 12 40 21 62 22 4-4 7-6 10-8 4 5 10 7 20 8 22 0 38-10 50-24 6 13 12 22 22 24 24 1 46-4 64-12 6 7 14 11 28 12 30 0 54-5 76-10-8 18-14 32-15 44 4 4 6 7 8 10-5 8-8 16-8 28 0 10 11 19 25 28-14 8-23 14-25 22-1 14 5 30 13 45-24-9-44-14-60-14-3 3-5 5-8 7-6-5-14-7-28-7-22 0-36 11-48 24-7-13-14-22-26-24-22-1-40 4-56 10-6-6-14-10-28-10-26 0-46 5-66 10 8-17 13-29 13-39-9-4-16-8-22-12 11-12 20-24 22-38Z",
-
-  "M14 102C6 90 0 80-4 72c8-8 15-14 18-20 0-18-4-34-10-46 18 5 32 8 44 8 18-1 32-7 46-13 7 7 13 12 20 13 22 1 40-3 54-7 6 4 11 6 16 7 50 0 98-9 146-24-11 22-20 40-24 56 6 12 11 24 14 36-7 8-12 14-14 20 5 12 8 22 10 32-5 8-8 14-10 18 2 10 7 19 12 26-20-8-38-12-52-12-16 1-30 11-42 24-10-13-18-21-26-24-22-1-40 4-56 9-6-5-11-8-16-9-20 0-36 7-50 14-8-8-15-13-22-14-24 0-46 9-66 19 11-17 21-31 25-43 2-14 2-28 1-40Z",
-
-  "M14 78C2 64-7 52-12 42c11-9 20-14 26-18-1-10-4-18-6-24 14 8 25 13 34 14 12-1 23-4 32-7 6 4 11 6 16 7 24 0 44-9 58-20 8 11 14 17 20 20 30 1 58-10 78-25 7 13 13 21 18 25 20 0 38-4 54-8-5 12-10 22-12 30 8 12 14 22 19 32-8 9-15 16-19 22 4 11 7 20 8 28-4 7-6 12-8 16 6 18 15 35 25 52-23-11-42-19-57-20-24 0-44 6-62 13-9-7-16-12-22-13-15-1-28 3-38 7-6-3-11-6-16-7-18 0-34 10-48 24-8-12-15-21-20-24-26 0-50 4-70 8 8-16 13-28 16-38-8-11-15-20-20-28 9-11 16-21 20-30Z",
-];
-
 async function handleOpenProduct(e: React.MouseEvent, url: string) {
   e.preventDefault();
   try {
@@ -826,56 +818,49 @@ function openAddModal() {
                 </p>
               ) : (
                 <div className="fe-product-list">
-                  {products.map((product, idx) => {
-                    const pinIndex = product.is_pinned
-                      ? products.slice(0, idx).filter((p) => p.is_pinned).length
-                      : -1;
-                    const pinnedVariantClass =
-                      pinIndex >= 0
-                        ? `is-pinned is-pinned-${(pinIndex % 3) + 1}`
-                        : "";
-                    const pinnedPath =
-                      pinIndex >= 0 ? PINNED_SHAPES[pinIndex % 3] : "";
-
+                  {products.map((product) => {
                     const { seller, title } = splitProductTitle(
                       product.name,
                       product.store_name
                     );
-                    const trend = getPriceTrend(product.current_price, product.previous_price);
                     const avatarLetter =
                       seller.trim().slice(0, 1).toUpperCase() || "?";
+                    const trend = getPriceTrend(
+                      product.current_price,
+                      product.previous_price
+                    );
                     const isMenuOpen = openMenuId === product.id;
 
                     return (
                       <article
-                        className={`fe-product-card ${pinnedVariantClass} ${
-                          isMenuOpen ? "is-menu-open" : ""
-                        }`}
+                        className={`fe-product-card ${
+                          product.is_pinned ? "is-pinned" : ""
+                        } ${isMenuOpen ? "is-menu-open" : ""}`}
                         key={product.id}
                       >
                         {product.is_pinned && (
-                          <svg
-                            viewBox="0 0 320 180"
-                            preserveAspectRatio="none"
-                            className="fe-product-pinned-shape"
-                            aria-hidden="true"
-                          >
-                            <path
-                              d={pinnedPath}
-                              className="fe-product-pinned-fill"
-                            />
-                          </svg>
+                          <div className="fe-card-pin-strip">
+                            <svg
+                              viewBox="0 0 16 16"
+                              fill="currentColor"
+                              aria-hidden="true"
+                            >
+                              <path
+                                d="M9.8 2.2 13.8 6.2l-1.4 1.4-.9-.3-2.6 2.6.5 2-.9.9-2.8-2.8L3 12.7 2.3 12l2.7-2.7-2.8-2.8.9-.9 2 .5 2.6-2.6-.3-.9 1.4-1.4Z"
+                                stroke="currentColor"
+                                strokeWidth="1.1"
+                                strokeLinejoin="round"
+                              />
+                            </svg>
+                          </div>
                         )}
 
-                        {/* Шапка карточки: кружок с буквой + магазин / площадка + меню "..." */}
                         <div className="fe-product-top">
                           <div className="fe-card-seller-wrap">
-                            <div className="fe-card-avatar" aria-hidden="true">
-                              <StoreAvatar
-                                storeName={product.store_name}
-                                fallbackLetter={avatarLetter}
-                              />
-                            </div>
+                            <StoreAvatar
+                              storeName={product.store_name}
+                              fallbackLetter={avatarLetter}
+                            />
 
                             <div className="fe-card-seller-meta">
                               <span className="fe-card-seller" title={seller}>
@@ -927,7 +912,9 @@ function openAddModal() {
                                 >
                                   <svg
                                     viewBox="0 0 16 16"
-                                    fill={product.is_pinned ? "currentColor" : "none"}
+                                    fill={
+                                      product.is_pinned ? "currentColor" : "none"
+                                    }
                                     aria-hidden="true"
                                   >
                                     <path
@@ -938,7 +925,9 @@ function openAddModal() {
                                     />
                                   </svg>
                                   <span>
-                                    {product.is_pinned ? "Открепить" : "Закрепить"}
+                                    {product.is_pinned
+                                      ? "Открепить"
+                                      : "Закрепить"}
                                   </span>
                                 </button>
 
@@ -951,7 +940,11 @@ function openAddModal() {
                                     handleOpenProduct(e, product.url);
                                   }}
                                 >
-                                  <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                                  <svg
+                                    viewBox="0 0 16 16"
+                                    fill="none"
+                                    aria-hidden="true"
+                                  >
                                     <path
                                       d="M5 11 11 5m0 0H5.5M11 5v5.5"
                                       stroke="currentColor"
@@ -973,7 +966,11 @@ function openAddModal() {
                                     handleDeleteProduct(product.id);
                                   }}
                                 >
-                                  <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                                  <svg
+                                    viewBox="0 0 16 16"
+                                    fill="none"
+                                    aria-hidden="true"
+                                  >
                                     <path
                                       d="M2.5 4.5h11M6 4.5V3a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v1.5m-5.5 0 .7 8.2a1 1 0 0 0 1 .8h3.6a1 1 0 0 0 1-.8l.7-8.2"
                                       stroke="currentColor"
@@ -989,7 +986,6 @@ function openAddModal() {
                           </div>
                         </div>
 
-                        {/* Название товара */}
                         <h3
                           className="fe-product-title"
                           title={title}
@@ -998,7 +994,6 @@ function openAddModal() {
                           {title}
                         </h3>
 
-                        {/* Цена и зачёркнутая старая цена */}
                         <div className="fe-product-price-row">
                           <span className="fe-product-price">
                             {formatPrice(product.current_price, product.currency)}
@@ -1013,10 +1008,9 @@ function openAddModal() {
                                 )}
                               </s>
                             )}
-                        </div>
+                      </div>
 
-                        {/* Нижние плашки-теги (как в референсе) */}
-                        <div className="fe-card-tags">
+                      <div className="fe-card-tags">
                         <span
                           className={`fe-card-tag ${
                             trend.kind === "down"
@@ -1047,9 +1041,9 @@ function openAddModal() {
                           </button>
                         )}
                       </div>
-                      </article>
-                    );
-                  })}
+                    </article>
+                  );
+                })}
               </div>
               )}
             </div>

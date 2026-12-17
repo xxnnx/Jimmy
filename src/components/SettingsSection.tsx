@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { getName, getTauriVersion, getVersion } from "@tauri-apps/api/app";
+import { useAuth } from "../context/AuthContext";
 
 type ThemeMode = "dark" | "light";
 type SettingsCategory = "account" | "personalization" | "extras" | "about";
@@ -14,6 +15,12 @@ type Props = {
   username: string;
   productsCount: number;
   pinnedCount: number;
+};
+
+type SuccessToast = {
+  id: number;
+  title: string;
+  description: string;
 };
 
 export default function SettingsSection({
@@ -38,7 +45,6 @@ export default function SettingsSection({
   const [confirmPassword, setConfirmPassword] = useState("");
   const [savingPassword, setSavingPassword] = useState(false);
   const [passwordError, setPasswordError] = useState("");
-  const [passwordSuccess, setPasswordSuccess] = useState("");
 
   // Модалка смены почты
   const [isEmailModalOpen, setIsEmailModalOpen] = useState(false);
@@ -46,7 +52,6 @@ export default function SettingsSection({
   const [emailPassword, setEmailPassword] = useState("");
   const [savingEmail, setSavingEmail] = useState(false);
   const [emailError, setEmailError] = useState("");
-  const [emailSuccess, setEmailSuccess] = useState("");
 
   const [appName, setAppName] = useState("fairEye");
   const [appVersion, setAppVersion] = useState("0.1.0");
@@ -55,6 +60,15 @@ export default function SettingsSection({
 
   const displayName = accountUsername || username || "Пользователь";
   const avatarLetter = displayName.trim().slice(0, 1).toUpperCase() || "?";
+
+  const { updateUsername } = useAuth();
+
+  const [isUsernameModalOpen, setIsUsernameModalOpen] = useState(false);
+  const [newUsername, setNewUsername] = useState("");
+  const [usernamePassword, setUsernamePassword] = useState("");
+  const [savingUsername, setSavingUsername] = useState(false);
+  const [usernameError, setUsernameError] = useState("");
+  const [successToast, setSuccessToast] = useState<SuccessToast | null>(null);
 
   const MAX_PRODUCTS = 30;
 
@@ -68,6 +82,16 @@ export default function SettingsSection({
       })
       .catch(() => {});
   }, []);
+
+  useEffect(() => {
+    if (!successToast) return;
+    const t = setTimeout(() => setSuccessToast(null), 4500);
+    return () => clearTimeout(t);
+  }, [successToast]);
+
+  function showSuccessToast(title: string, description: string) {
+    setSuccessToast({ id: Date.now(), title, description });
+  }
 
   async function handleCopySystemInfo() {
     const info = `${appName} v${appVersion} | Tauri v${tauriVersion} | ${navigator.platform}`;
@@ -89,21 +113,72 @@ export default function SettingsSection({
   }, []);
 
   useEffect(() => {
-    if (!isPasswordModalOpen && !isEmailModalOpen) return;
+    if (!isPasswordModalOpen && !isEmailModalOpen && !isUsernameModalOpen) {
+      return;
+    }
 
     function onKeyDown(e: KeyboardEvent) {
       if (e.key !== "Escape") return;
-      if (isPasswordModalOpen && !savingPassword) {
-        setIsPasswordModalOpen(false);
-      }
-      if (isEmailModalOpen && !savingEmail) {
-        setIsEmailModalOpen(false);
-      }
+      if (isPasswordModalOpen && !savingPassword) setIsPasswordModalOpen(false);
+      if (isEmailModalOpen && !savingEmail) setIsEmailModalOpen(false);
+      if (isUsernameModalOpen && !savingUsername) setIsUsernameModalOpen(false);
     }
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [isPasswordModalOpen, isEmailModalOpen, savingPassword, savingEmail]);
+  }, [
+    isPasswordModalOpen,
+    isEmailModalOpen,
+    isUsernameModalOpen,
+    savingPassword,
+    savingEmail,
+    savingUsername,
+  ]);
+
+  function openUsernameModal() {
+    setUsernameError("");
+    setNewUsername(displayName);
+    setUsernamePassword("");
+    setIsUsernameModalOpen(true);
+  }
+
+  function closeUsernameModal() {
+    if (savingUsername) return;
+    setIsUsernameModalOpen(false);
+  }
+
+  async function handleUsernameSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setUsernameError("");
+
+    const clean = newUsername.trim();
+    if (!clean || !usernamePassword) {
+      setUsernameError("Заполни все поля");
+      return;
+    }
+    if (clean.length < 3) {
+      setUsernameError("Имя должно содержать минимум 3 символа");
+      return;
+    }
+
+    try {
+      setSavingUsername(true);
+      const savedName = await invoke<string>("change_username", {
+        newUsername: clean,
+        currentPassword: usernamePassword,
+      });
+
+      setAccountUsername(savedName);
+      updateUsername(savedName);
+      setUsernamePassword("");
+      setIsUsernameModalOpen(false);
+      showSuccessToast("Имя обновлено!",`Теперь ваш логин: ${savedName}`);
+    } catch (err) {
+      setUsernameError(String(err));
+    } finally {
+      setSavingUsername(false);
+    }
+  }
 
   function toggleCategory(cat: SettingsCategory) {
     setSelectedCategory((prev) => (prev === cat ? null : cat));
@@ -111,7 +186,6 @@ export default function SettingsSection({
 
   function openPasswordModal() {
     setPasswordError("");
-    setPasswordSuccess("");
     setCurrentPassword("");
     setNewPassword("");
     setConfirmPassword("");
@@ -125,7 +199,6 @@ export default function SettingsSection({
 
   function openEmailModal() {
     setEmailError("");
-    setEmailSuccess("");
     setNewEmail("");
     setEmailPassword("");
     setIsEmailModalOpen(true);
@@ -139,7 +212,6 @@ export default function SettingsSection({
   async function handlePasswordSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setPasswordError("");
-    setPasswordSuccess("");
 
     if (!currentPassword || !newPassword || !confirmPassword) {
       setPasswordError("Заполни все поля");
@@ -167,7 +239,7 @@ export default function SettingsSection({
       setNewPassword("");
       setConfirmPassword("");
       setIsPasswordModalOpen(false);
-      setPasswordSuccess("Пароль успешно изменён");
+      showSuccessToast("Пароль изменён!", "Новый пароль успешно сохранён для вашего аккаунта.");
     } catch (err) {
       setPasswordError(String(err));
     } finally {
@@ -178,7 +250,6 @@ export default function SettingsSection({
   async function handleEmailSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setEmailError("");
-    setEmailSuccess("");
 
     if (!newEmail.trim() || !emailPassword) {
       setEmailError("Заполни все поля");
@@ -196,7 +267,7 @@ export default function SettingsSection({
       setNewEmail("");
       setEmailPassword("");
       setIsEmailModalOpen(false);
-      setEmailSuccess("Почта успешно обновлена");
+      showSuccessToast("Почта обновлена!", `Новая привязанная почта: ${updatedEmail}`);
     } catch (err) {
       setEmailError(String(err));
     } finally {
@@ -207,8 +278,6 @@ export default function SettingsSection({
   return (
     <div className="fe-settings">
       <div className="fe-settings-layout">
-        {/* Левая панель категорий (в стиле Tasks с референса) */}
-        {/* Левая колонка квадратных карточек категорий (в стиле Coonect/Apps с референса) */}
         <aside className="fe-settings-cat-col" aria-label="Категории настроек">
           <button
             type="button"
@@ -431,81 +500,168 @@ export default function SettingsSection({
           )}
 
           {selectedCategory === "account" && (
-            <div className="fe-settings-pane fe-home-enter">
-              <h3 className="fe-settings-pane-title">Аккаунт</h3>
+            <div className="fe-settings-pane fe-account-pane fe-home-enter">
+              <div className="fe-account-cover" aria-hidden="true">
+                <div className="fe-account-cover-dots" />
+                <div className="fe-account-cover-glow" />
+                <svg viewBox="0 0 120 120" className="fe-account-cover-eye">
+                  <path
+                    d="M26 64c13-10 25-28 23-43 10 6 15 17 13 28 10-4 23-4 30 4-8 6-19 8-25 15 10 6 21 15 19 28-10-2-19-10-26-17-4 11-2 26-11 34-4-11-2-25 4-36-10 2-17 0-23-13z"
+                    fill="#e11d48"
+                  />
+                  <circle cx="60" cy="64" r="10.5" fill="#f5f5f7" />
+                  <circle cx="60" cy="64" r="4.2" fill="#050507" />
+                </svg>
+                <div className="fe-account-cover-fade" />
+              </div>
 
-              <div className="fe-account-overview">
-                <div className="fe-account-identity">
-                  <div className="fe-account-avatar" aria-hidden="true">
-                    {avatarLetter}
-                  </div>
-                  <span className="fe-account-username" title={displayName}>
-                    {displayName}
+              <div className="fe-account-center-head">
+                <div className="fe-profile-avatar" aria-hidden="true">
+                  {avatarLetter}
+                </div>
+
+                <h3 className="fe-profile-name" title={displayName}>
+                  {displayName}
+                </h3>
+
+                <span
+                  className="fe-profile-email"
+                  title={accountEmail || "Почта не указана"}
+                >
+                  {accountEmail || "Почта не указана"}
+                </span>
+
+                <div className="fe-account-stat-pills">
+                  <span className="fe-account-stat-pill">
+                    <span className="fe-account-stat-dot" aria-hidden="true" />
+                    Отслеживается: <strong>{productsCount}</strong> / {MAX_PRODUCTS}
+                  </span>
+
+                  <span className="fe-account-stat-pill">
+                    <span
+                      className="fe-account-stat-dot is-red"
+                      aria-hidden="true"
+                    />
+                    Закреплено: <strong>{pinnedCount}</strong> / 3
                   </span>
                 </div>
 
-                <div className="fe-account-stats">
-                  <div className="fe-account-stat">
-                    <span className="fe-account-stat-label">
-                      Отслеживается товаров
-                    </span>
-                    <div className="fe-account-stat-val">
-                      <span>{productsCount}</span>
-                      <span className="fe-account-stat-max">/ {MAX_PRODUCTS}</span>
-                    </div>
+                {successToast && (
+                <div key={successToast.id} className="fe-toast fe-toast-success" role="status" aria-live="polite">
+                  <div className="fe-toast-success-icon" aria-hidden="true">
+                    <svg viewBox="0 0 28 28" fill="none">
+                      <path
+                        d="M14 2.2c1.4 0 2.4 1.1 3.7 1.5 1.3.4 2.7-.1 3.8.7 1.1.8 1.2 2.3 2 3.4.8 1.1 2.2 1.6 2.6 2.9.4 1.3-.4 2.6-.4 4 0 1.3.8 2.6.4 3.9-.4 1.3-1.8 1.8-2.6 2.9-.8 1.1-.9 2.6-2 3.4-1.1.8-2.5.3-3.8.7-1.3.4-2.3 1.5-3.7 1.5s-2.4-1.1-3.7-1.5c-1.3-.4-2.7.1-3.8-.7-1.1-.8-1.2-2.3-2-3.4-.8-1.1-2.2-1.6-2.6-2.9-.4-1.3.4-2.6.4-3.9 0-1.4-.8-2.7-.4-4 .4-1.3 1.8-1.8 2.6-2.9.8-1.1.9-2.6 2-3.4 1.1-.8 2.5-.3 3.8-.7C11.6 3.3 12.6 2.2 14 2.2Z"
+                        fill="#22c55e"
+                      />
+                      <path
+                        d="m9.8 14.3 2.8 2.8 5.8-6"
+                        stroke="#050507"
+                        strokeWidth="2.3"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
                   </div>
 
-                  <div className="fe-account-stat">
-                    <span className="fe-account-stat-label">Закреплено</span>
-                    <div className="fe-account-stat-val">
-                      <span>{pinnedCount}</span>
-                      <span className="fe-account-stat-max">/ 3</span>
-                    </div>
+                  <div className="fe-toast-body">
+                    <span className="fe-toast-title">{successToast.title}</span>
+                    <p className="fe-toast-text">{successToast.description}</p>
                   </div>
+
+                  <button
+                    type="button"
+                    className="fe-toast-ack-btn"
+                    onClick={() => setSuccessToast(null)}
+                  >
+                    Понятно
+                  </button>
+
+                  <span className="fe-toast-progress is-success" aria-hidden="true" />
                 </div>
+              )}
               </div>
 
-              <div className="fe-setting-row">
-                <div className="fe-setting-info">
-                  <span className="fe-setting-title">Почта</span>
-                  {emailSuccess ? (
-                    <span className="fe-settings-success">{emailSuccess}</span>
-                  ) : (
-                    <span className="fe-setting-desc">
-                      {accountEmail
-                        ? `Текущая: ${accountEmail}`
-                        : "Изменение электронной почты"}
-                    </span>
-                  )}
-                </div>
-
+              <div className="fe-account-cards-grid">
                 <button
                   type="button"
-                  className="fe-settings-action-btn"
+                  className="fe-aac-card"
                   onClick={openEmailModal}
                 >
-                  Сменить почту
+                  <div className="fe-aac-preview is-email" aria-hidden="true">
+                    <div className="fe-aac-mini-box">
+                      <span className="fe-aac-mini-icon">@</span>
+                      <span className="fe-aac-mini-line" />
+                    </div>
+                  </div>
+                  <div className="fe-aac-footer">
+                    <span className="fe-aac-title">Почта</span>
+                    <span className="fe-aac-action">Изменить ↗</span>
+                  </div>
                 </button>
-              </div>
-
-              <div className="fe-setting-row">
-                <div className="fe-setting-info">
-                  <span className="fe-setting-title">Пароль</span>
-                  {passwordSuccess ? (
-                    <span className="fe-settings-success">{passwordSuccess}</span>
-                  ) : (
-                    <span className="fe-setting-desc">
-                      Сменить пароль у аккаунта
-                    </span>
-                  )}
-                </div>
 
                 <button
                   type="button"
-                  className="fe-settings-action-btn"
+                  className="fe-aac-card"
                   onClick={openPasswordModal}
                 >
-                  Сменить пароль
+                  <div className="fe-aac-preview is-pass" aria-hidden="true">
+                    <div className="fe-aac-mini-box">
+                      <svg viewBox="0 0 16 16" fill="none">
+                        <rect
+                          x="3"
+                          y="7"
+                          width="10"
+                          height="6.5"
+                          rx="2"
+                          stroke="currentColor"
+                          strokeWidth="1.35"
+                        />
+                        <path
+                          d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"
+                          stroke="currentColor"
+                          strokeWidth="1.35"
+                          strokeLinecap="round"
+                        />
+                      </svg>
+                      <span className="fe-aac-mini-dots">••••••</span>
+                    </div>
+                  </div>
+                  <div className="fe-aac-footer">
+                    <span className="fe-aac-title">Пароль</span>
+                    <span className="fe-aac-action">Обновить ↗</span>
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  className="fe-aac-card"
+                  onClick={openUsernameModal}
+                >
+                  <div className="fe-aac-preview is-name" aria-hidden="true">
+                    <div className="fe-aac-mini-box">
+                      <svg viewBox="0 0 16 16" fill="none">
+                        <circle
+                          cx="8"
+                          cy="5.2"
+                          r="2.5"
+                          stroke="currentColor"
+                          strokeWidth="1.35"
+                        />
+                        <path
+                          d="M3.2 13.4c.6-2.3 2.4-3.6 4.8-3.6s4.2 1.3 4.8 3.6"
+                          stroke="currentColor"
+                          strokeWidth="1.35"
+                          strokeLinecap="round"
+                        />
+                      </svg>
+                      <span className="fe-aac-mini-line is-short" />
+                    </div>
+                  </div>
+                  <div className="fe-aac-footer">
+                    <span className="fe-aac-title">Имя</span>
+                    <span className="fe-aac-action">Сменить ↗</span>
+                  </div>
                 </button>
               </div>
             </div>
@@ -741,8 +897,6 @@ export default function SettingsSection({
           </div>
         </div>
       )}
-
-      {/* Модальное окно смены почты */}
       {isEmailModalOpen && (
         <div
           className="fe-modal-backdrop"
@@ -805,6 +959,73 @@ export default function SettingsSection({
                   disabled={savingEmail}
                 >
                   {savingEmail ? "Сохранение..." : "Сохранить"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+      {isUsernameModalOpen && (
+        <div
+          className="fe-modal-backdrop"
+          onClick={closeUsernameModal}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="fe-username-modal-title"
+        >
+          <div className="fe-modal-card" onClick={(e) => e.stopPropagation()}>
+            <div className="fe-modal-top">
+              <h3 id="fe-username-modal-title">Смена имени</h3>
+              <button
+                type="button"
+                className="fe-modal-close"
+                onClick={closeUsernameModal}
+                aria-label="Закрыть окно"
+              >
+                ×
+              </button>
+            </div>
+
+            <form className="fe-modal-form" onSubmit={handleUsernameSubmit}>
+              <label className="fe-modal-field">
+                <span>Новое имя (логин)</span>
+                <input
+                  type="text"
+                  placeholder="Минимум 3 символа"
+                  value={newUsername}
+                  onChange={(e) => setNewUsername(e.target.value)}
+                  autoComplete="username"
+                  autoFocus
+                />
+                <span>Текущий пароль</span>
+                <input
+                  type="password"
+                  placeholder="Введите текущий пароль"
+                  value={usernamePassword}
+                  onChange={(e) => setUsernamePassword(e.target.value)}
+                  autoComplete="current-password"
+                />
+              </label>
+
+              {usernameError && (
+                <p className="fe-home-error">{usernameError}</p>
+              )}
+
+              <div className="fe-modal-actions">
+                <button
+                  type="button"
+                  className="fe-modal-cancel"
+                  onClick={closeUsernameModal}
+                  disabled={savingUsername}
+                >
+                  Отмена
+                </button>
+                <button
+                  type="submit"
+                  className="fe-modal-submit"
+                  disabled={savingUsername}
+                >
+                  {savingUsername ? "Сохранение..." : "Сохранить"}
                 </button>
               </div>
             </form>
