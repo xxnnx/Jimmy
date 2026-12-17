@@ -12,6 +12,8 @@ import TitleBar from "./components/TitleBar";
 
 import SplashScreen from "./components/SplashScreen";
 
+import UpdateBanner from "./components/UpdateBanner";
+
 export const SNOW_TOGGLE_EVENT = "fe:toggle-snow";
 
 function App() {
@@ -40,6 +42,7 @@ function App() {
 
       {!loading && (
         <div className="app-content">
+          <UpdateBanner />
           <Routes>
             <Route
               path="/login"

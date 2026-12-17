@@ -6,8 +6,7 @@ use std::time::{Duration, Instant};
 
 use serde::Deserialize;
 use tauri::{
-    webview::PageLoadEvent, AppHandle, Manager, WebviewUrl, WebviewWindow,
-    WebviewWindowBuilder,
+    AppHandle, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder, webview::PageLoadEvent,
 };
 use url::Url;
 
@@ -441,54 +440,55 @@ impl OzonSession {
             let tx_nav = tx.clone();
             let tx_load = tx;
 
-            let win = WebviewWindowBuilder::new(
-                &self.app,
-                &self.label,
-                WebviewUrl::External(target_url),
-            )
-            .visible(false)
-            .inner_size(960.0, 640.0)
-            .initialization_script(OZON_INIT_SCRIPT)
-            .on_navigation(move |nav_url| {
-                if nav_url.host_str() == Some("ozon-result.invalid") {
-                    if let Some((_, raw)) = nav_url.query_pairs().find(|(k, _)| k == "data") {
-                        let _ = tx_nav.send(Ok(raw.into_owned()));
-                    }
-                    return false;
-                }
-                true
-            })
-            .on_page_load(move |window, payload| {
-                if let PageLoadEvent::Finished = payload.event() {
-                    let is_ozon = payload
-                        .url()
-                        .host_str()
-                        .map(|h| h.contains("ozon"))
-                        .unwrap_or(false);
-                    if is_ozon {
-                        if let Err(e) = window.eval(OZON_PAGE_SCRIPT) {
-                            let _ = tx_load.send(Err(format!("Ошибка выполнения JS: {e}")));
+            let win =
+                WebviewWindowBuilder::new(&self.app, &self.label, WebviewUrl::External(target_url))
+                    .visible(false)
+                    .inner_size(960.0, 640.0)
+                    .initialization_script(OZON_INIT_SCRIPT)
+                    .on_navigation(move |nav_url| {
+                        if nav_url.host_str() == Some("ozon-result.invalid") {
+                            if let Some((_, raw)) = nav_url.query_pairs().find(|(k, _)| k == "data")
+                            {
+                                let _ = tx_nav.send(Ok(raw.into_owned()));
+                            }
+                            return false;
                         }
-                    }
-                }
-            })
-            .build()
-            .map_err(|e| format!("Не удалось открыть WebView Ozon: {e}"))?;
+                        true
+                    })
+                    .on_page_load(move |window, payload| {
+                        if let PageLoadEvent::Finished = payload.event() {
+                            let is_ozon = payload
+                                .url()
+                                .host_str()
+                                .map(|h| h.contains("ozon"))
+                                .unwrap_or(false);
+                            if is_ozon {
+                                if let Err(e) = window.eval(OZON_PAGE_SCRIPT) {
+                                    let _ = tx_load.send(Err(format!("Ошибка выполнения JS: {e}")));
+                                }
+                            }
+                        }
+                    })
+                    .build()
+                    .map_err(|e| format!("Не удалось открыть WebView Ozon: {e}"))?;
 
             self.window = Some(win);
             self.rx = Some(rx);
         }
 
-        let rx = self.rx.as_ref().ok_or("Канал WebView Ozon не инициализирован")?;
+        let rx = self
+            .rx
+            .as_ref()
+            .ok_or("Канал WebView Ozon не инициализирован")?;
         let deadline = Instant::now() + Duration::from_secs(25);
 
         let Some(remaining) = deadline.checked_duration_since(Instant::now()) else {
             return Err("Таймаут загрузки страницы Ozon".into());
         };
 
-        let raw_json = rx
-            .recv_timeout(remaining)
-            .map_err(|_| "Таймаут загрузки страницы Ozon (возможно, антибот/капча)".to_string())??;
+        let raw_json = rx.recv_timeout(remaining).map_err(|_| {
+            "Таймаут загрузки страницы Ozon (возможно, антибот/капча)".to_string()
+        })??;
 
         let payload: OzonWebViewPayload = serde_json::from_str(&raw_json)
             .map_err(|e| format!("Ошибка разбора ответа WebView Ozon: {e}"))?;
@@ -497,12 +497,14 @@ impl OzonSession {
             return Err(err);
         }
 
-        let name = payload.name.ok_or("Не удалось получить название товара на Ozon")?;
-        let price = payload.price.ok_or("Не удалось получить цену товара на Ozon")?;
+        let name = payload
+            .name
+            .ok_or("Не удалось получить название товара на Ozon")?;
+        let price = payload
+            .price
+            .ok_or("Не удалось получить цену товара на Ozon")?;
 
-        let safe_image = payload
-            .image_url
-            .filter(|img| img.starts_with("https://"));
+        let safe_image = payload.image_url.filter(|img| img.starts_with("https://"));
 
         println!("OZON PARSED: name='{}', price={} копеек", name, price);
 

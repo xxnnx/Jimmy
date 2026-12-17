@@ -82,7 +82,9 @@ pub fn run() {
     let refresh_state = commands::products::RefreshState::new();
 
     tauri::Builder::default()
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_process::init())
         .manage(refresh_state.clone())
         .setup(move |app| {
             tauri::async_runtime::block_on(async {

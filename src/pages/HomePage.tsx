@@ -7,6 +7,7 @@ import "./HomePage.css";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { listen } from "@tauri-apps/api/event";
 import SettingsSection from "../components/SettingsSection";
+import NewsSection from "./NewsSection";
 
 type Store = {
   id: number;
@@ -35,7 +36,7 @@ type Product = {
   is_pinned: boolean;
 };
 
-type NavTab = "overview" | "stores" | "settings";
+type NavTab = "news" | "overview" | "stores" | "settings";
 type ThemeMode = "dark" | "light";
 
 function EyeLogo({ pupilOffset }: { pupilOffset: { x: number; y: number } }) {
@@ -570,6 +571,23 @@ function openAddModal() {
         <nav className="fe-sidebar-nav">
           <button
             type="button"
+            className={`fe-nav-item ${activeTab === "news" ? "is-active" : ""}`}
+            onClick={() => setActiveTab("news")}
+            title="Новости и обновления"
+            aria-label="Новости и обновления"
+          >
+            <svg viewBox="0 0 16 16" className="fe-nav-icon" fill="none" aria-hidden="true">
+              <path
+                d="M3 3.5h8.5a1 1 0 0 1 1 1v7a1.5 1.5 0 0 1-1.5 1.5h-7A1.5 1.5 0 0 1 2.5 11.5v-7a1 1 0 0 1 .5-.5Zm9.5 2.5h1a1 1 0 0 1 1 1v4a2 2 0 0 1-2 2M5 6.5h5M5 9h3.5"
+                stroke="currentColor"
+                strokeWidth="1.35"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </button>
+          <button
+            type="button"
             className={`fe-nav-item ${activeTab === "overview" ? "is-active" : ""}`}
             onClick={() => setActiveTab("overview")}
             title="Главная"
@@ -662,7 +680,7 @@ function openAddModal() {
           <div className="fe-home-brand" aria-label="fairEye">
             <EyeLogo pupilOffset={pupilOffset} />
             <span key={activeTab} className="fe-home-route-tag fe-route-swap">
-              [ {activeTab === "overview" ? "Home" : activeTab === "stores" ? "Stores" : "Settings"} ]
+              [ {activeTab === "overview" ? "Home" : activeTab === "stores" ? "Stores" : activeTab === "news" ? "News" : "Settings"} ]
             </span>
           </div>
 
@@ -699,7 +717,7 @@ function openAddModal() {
         <section key={activeTab} className="fe-home-content fe-home-enter">
           <div className="fe-home-hero">
           </div>
-
+          {activeTab === "news" && <NewsSection />}
           {activeTab === "overview" && (
             <div className="fe-products">
               {/* {error && !isModalOpen && (

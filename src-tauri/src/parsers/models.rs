@@ -1,4 +1,3 @@
-
 pub struct ParsedProduct {
     pub name: String,
     pub price: i64,
