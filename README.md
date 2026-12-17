@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="https://github.com/user-attachments/assets/b22f2b5f-db2f-4c94-94de-420fddca2f05" alt="Джимми — маскот fairEye" width="96" />
+  <img src="https://github.com/user-attachments/assets/0cb0e361-4912-46c0-a3df-1968ad69c1e2" alt="Джимми" width="96"  />
 
   <h1>Джимми всегда на страже</h1>
 
@@ -16,9 +16,7 @@
   </p>
 </div>
 
-<img width="1728" height="576" alt="ed6cf3d3-4500-4b10-bb24-d8d7210355de" src="https://github.com/user-attachments/assets/5ba968d3-e3f3-4506-a84f-6bee27e7f673" />
-
-
+<img width="2688" height="1512" alt="a648edb0-9928-4e36-9265-c24fdbaca928 (1)" src="https://github.com/user-attachments/assets/9d84163b-799b-456b-a0a7-0b4fbbe38180" />
 
 ## Что умеет Джимми
 
