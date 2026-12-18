@@ -12,10 +12,6 @@
     <a href="https://github.com/xxnnx/Jimmy/releases/latest">
       <img src="https://img.shields.io/badge/Скачать Jimmy-e11d48?style=for-the-badge&logo=github" alt="Скачать Jimmy" />
     </a>
-    <img src="https://shields.io/badge/Tauri-v2-24C8D8?style=for-the-badge&logo=tauri&logoColor=white" alt="Tauri v2" />
-    <img src="https://shields.io/badge/TypeScript-5-3178C6?style=for-the-badge&logo=typescript&logoColor=white" alt="React + TS" />
-    <img src="https://shields.io/badge/Rust-000000?style=for-the-badge&logo=rust&logoColor=white" alt="Rust" />
-    <img src="https://shields.io/badge/SQLite-003B57?style=for-the-badge&logo=sqlite&logoColor=white" alt="SQLite" />
   </p>
 </div>
 
