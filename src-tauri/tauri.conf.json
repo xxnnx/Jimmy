@@ -44,7 +44,7 @@
   "plugins": {
     "updater": {
       "requireSignedVersion": true,
-      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IERCNDBFMzc4MTA5RTE1QjcKUldTM0ZaNFFlT05BMnhBZ0lrMFZCc0tOTnltOGRoOUZUdENSWlBrb200ZnhlR216YTFRY1ZxNDcK%faireye.key.pub",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IERCNDBFMzc4MTA5RTE1QjcKUldTM0ZaNFFlT05BMnhBZ0lrMFZCc0tOTnltOGRoOUZUdENSWlBrb200ZnhlR216YTFRY1ZxNDcK",
       "endpoints": [
         "https://github.com/xxnnx/Jimmy/releases/latest/download/latest.json"
       ],
