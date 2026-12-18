@@ -825,12 +825,6 @@
   transform: rotate(0.4deg);
 }
 
-.fe-product-card.is-pinned:hover {
-  background: transparent;
-  box-shadow: none;
-  filter: none;
-}
-
 .fe-product-card.is-pinned-1:hover {
   transform: rotate(0.4deg) scale(1.015);
 }
@@ -1583,6 +1577,7 @@
   border: 1px solid transparent;
   border-radius: 999px;
   cursor: pointer;
+  box-shadow: 0 14px 14px rgba(0, 0, 0, 0.08);
   transition:
     background-color 0.16s ease,
     border-color 0.16s ease,
@@ -3517,12 +3512,6 @@
   border-radius: 12px;
   transform: none;
   filter: none;
-  box-shadow: inset 0 0 0 1px rgba(225, 29, 72, 1);
-}
-
-.fe-product-card.is-pinned:hover {
-  background: var(--chip-bg);
-  box-shadow: inset 0 0 0 1px rgba(225, 29, 72, 1);
 }
 
 .fe-product-card.is-pinned .fe-card-seller-wrap {
@@ -4207,14 +4196,6 @@
   box-sizing: border-box;
   border-radius: 999px;
   color: var(--white);
-  background: linear-gradient(
-    150deg,
-    rgba(255, 255, 255, 0.1) 0%,
-    rgba(255, 255, 255, 0.03) 100%
-  );
-  box-shadow:
-    inset 0 0 0 1px var(--glass-border),
-    0 8px 18px -8px rgba(0, 0, 0, 0.7);
 }
 
 .fe-release-avatar svg {
