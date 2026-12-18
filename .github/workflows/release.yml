@@ -48,7 +48,7 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
           tagName: v__VERSION__
-          releaseName: "fairEye v__VERSION__"
+          releaseName: "Jimmy v__VERSION__"
           releaseBody: "Смотрите список изменений ниже."
           releaseDraft: false
           prerelease: false
