@@ -34,26 +34,6 @@ function JimmyWatermark() {
       className="fe-jimmy-watermark"
       aria-hidden="true"
     >
-      {/* Копьё */}
-      <path
-        d="M46 150 74 28"
-        stroke="currentColor"
-        strokeOpacity="0.1"
-        strokeWidth="2.6"
-        strokeLinecap="round"
-      />
-      <path
-        d="M77 14 81 30 74 27 67 29Z"
-        fill="currentColor"
-        fillOpacity="0.13"
-      />
-
-      {/* Гребень шлема */}
-      <path
-        d="M66 42C70 22 92 14 114 23c-6 8-7 14-5 21-14-3-29-3-43-2Z"
-        fill="currentColor"
-        fillOpacity="0.12"
-      />
 
       {/* Туловище / плащ */}
       <path
@@ -71,16 +51,6 @@ function JimmyWatermark() {
       <rect x="78" y="62" width="6" height="11" rx="3" fill="var(--bg)" />
       <rect x="94" y="62" width="6" height="11" rx="3" fill="var(--bg)" />
 
-      {/* Фирменный звёздный щит fairEye */}
-      <g transform="translate(96, 74) scale(0.56)">
-        <path
-          d="M26 64c13-10 25-28 23-43 10 6 15 17 13 28 10-4 23-4 30 4-8 6-19 8-25 15 10 6 21 15 19 28-10-2-19-10-26-17-4 11-2 26-11 34-4-11-2-25 4-36-10 2-17 0-23-13z"
-          fill="currentColor"
-          fillOpacity="0.14"
-        />
-        <circle cx="60" cy="64" r="10.5" fill="var(--bg)" />
-        <circle cx="60" cy="64" r="4.2" fill="currentColor" fillOpacity="0.16" />
-      </g>
     </svg>
   );
 }
