@@ -230,18 +230,9 @@ function ReleaseCard({
 
           {isLatest && <span className="fe-release-badge">Новое</span>}
 
-          {/* <span className="fe-release-tag">{rel.tag_name}</span> */}
-
           {rel.prerelease && (
             <span className="fe-release-pill">Pre-release</span>
           )}
-
-          {/* {isCurrent && (
-            <span className="fe-release-pill">
-              <span className="fe-release-pill-dot" aria-hidden="true" />
-              Установлен
-            </span>
-          )} */}
 
           {rel.published_at && (
             <span
@@ -393,10 +384,6 @@ export default function NewsSection() {
               </svg>
               <span>{loading ? "Загрузка..." : "Обновить"}</span>
             </button>
-
-            {installed && (
-              <span className="fe-jimmy-ver">Установлена v{installed}</span>
-            )}
           </div>
         </aside>
 

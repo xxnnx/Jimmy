@@ -4206,7 +4206,7 @@
   font-size: 11.5px;
   font-weight: 600;
   color: var(--muted);
-  background: var(--chip-bg);
+  background: transparent;
   border: 1px solid var(--glass-border);
 }
 
