@@ -1,4 +1,7 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { openUrl } from "@tauri-apps/plugin-opener";
 
@@ -16,6 +19,13 @@ type NewsResponse = {
   current_version: string;
   releases: GithubRelease[];
 };
+
+type Block =
+  | { kind: "heading"; text: string }
+  | { kind: "bullet"; text: string }
+  | { kind: "paragraph"; text: string };
+
+const COLLAPSED_LIMIT = 6;
 
 function JimmyWatermark() {
   return (
@@ -75,19 +85,60 @@ function JimmyWatermark() {
   );
 }
 
+/* Аватар автора релиза — фирменная звезда fairEye */
+function AppAvatar() {
+  return (
+    <span className="fe-release-avatar" aria-hidden="true">
+      <svg viewBox="12 12 96 96">
+        <path
+          d="M26 64c13-10 25-28 23-43 10 6 15 17 13 28 10-4 23-4 30 4-8 6-19 8-25 15 10 6 21 15 19 28-10-2-19-10-26-17-4 11-2 26-11 34-4-11-2-25 4-36-10 2-17 0-23-13z"
+          fill="currentColor"
+        />
+        <circle cx="60" cy="64" r="10.5" fill="var(--bg)" />
+        <circle cx="60" cy="64" r="4.2" fill="currentColor" />
+      </svg>
+    </span>
+  );
+}
+
+/* ───────────── Утилиты ───────────── */
+
 function formatReleaseDate(iso: string) {
   if (!iso) return "";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
   return d.toLocaleDateString("ru-RU", {
     day: "numeric",
-    month: "short",
+    month: "long",
     year: "numeric",
   });
 }
 
+function relativeDate(iso: string): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const days = Math.floor((Date.now() - d.getTime()) / 86_400_000);
+  const rtf = new Intl.RelativeTimeFormat("ru", { numeric: "auto" });
+  if (days < 1) return "сегодня";
+  if (days < 30) return rtf.format(-days, "day");
+  if (days < 365) return rtf.format(-Math.floor(days / 30), "month");
+  return rtf.format(-Math.floor(days / 365), "year");
+}
+
 function normalizeTag(tag: string) {
   return tag.trim().replace(/^v/i, "");
+}
+
+function compareVersions(a: string, b: string) {
+  const pa = normalizeTag(a).split(".").map((n) => parseInt(n, 10) || 0);
+  const pb = normalizeTag(b).split(".").map((n) => parseInt(n, 10) || 0);
+  const len = Math.max(pa.length, pb.length);
+  for (let i = 0; i < len; i++) {
+    const diff = (pa[i] ?? 0) - (pb[i] ?? 0);
+    if (diff !== 0) return diff;
+  }
+  return 0;
 }
 
 function renderInline(text: string): ReactNode[] {
@@ -107,50 +158,173 @@ function renderInline(text: string): ReactNode[] {
   });
 }
 
-function ReleaseBody({ body }: { body: string }) {
+function parseBody(body: string): Block[] {
   const lines = body
     .split(/\r?\n/)
     .map((l) => l.trim())
     .filter((l) => l.length > 0 && !l.startsWith("<!--"));
 
-  if (lines.length === 0) {
+  return lines.map((line): Block => {
+    if (/^#{1,3}\s+/.test(line)) {
+      return { kind: "heading", text: line.replace(/^#{1,3}\s+/, "") };
+    }
+    if (line.startsWith("- ") || line.startsWith("* ")) {
+      return { kind: "bullet", text: line.slice(2).trim() };
+    }
+    return { kind: "paragraph", text: line };
+  });
+}
+
+function ReleaseBody({
+  body,
+  defaultExpanded,
+}: {
+  body: string;
+  defaultExpanded: boolean;
+}) {
+  const blocks = useMemo(() => parseBody(body), [body]);
+  const [expanded, setExpanded] = useState(defaultExpanded);
+
+  if (blocks.length === 0) {
     return (
       <p className="fe-release-empty-body">Описание изменений не добавлено.</p>
     );
   }
 
+  const hidden = Math.max(0, blocks.length - COLLAPSED_LIMIT);
+  const visible = expanded ? blocks : blocks.slice(0, COLLAPSED_LIMIT);
+
   return (
     <div className="fe-release-notes">
-      {lines.map((line, i) => {
-        if (
-          line.startsWith("### ") ||
-          line.startsWith("## ") ||
-          line.startsWith("# ")
-        ) {
-          const clean = line.replace(/^#{1,3}\s+/, "");
+      {visible.map((block, i) => {
+        if (block.kind === "heading") {
           return (
             <h4 key={i} className="fe-release-subheading">
-              {renderInline(clean)}
+              {renderInline(block.text)}
             </h4>
           );
         }
 
-        if (line.startsWith("- ") || line.startsWith("* ")) {
-          const clean = line.slice(2).trim();
+        if (block.kind === "bullet") {
           return (
             <div key={i} className="fe-release-bullet">
               <span className="fe-release-bullet-dot" aria-hidden="true" />
-              <span>{renderInline(clean)}</span>
+              <span>{renderInline(block.text)}</span>
             </div>
           );
         }
 
         return (
           <p key={i} className="fe-release-paragraph">
-            {renderInline(line)}
+            {renderInline(block.text)}
           </p>
         );
       })}
+
+      {hidden > 0 && (
+        <button
+          type="button"
+          className="fe-release-toggle"
+          onClick={() => setExpanded((v) => !v)}
+        >
+          {expanded ? "Свернуть" : `Показать ещё ${hidden}`}
+        </button>
+      )}
+    </div>
+  );
+}
+
+function ReleaseCard({
+  rel,
+  index,
+  isLatest,
+  // isCurrent,
+}: {
+  rel: GithubRelease;
+  index: number;
+  isLatest: boolean;
+  isCurrent: boolean;
+}) {
+  const when = relativeDate(rel.published_at);
+
+  return (
+    <article
+      className={`fe-release-item ${isLatest ? "is-latest" : ""}`}
+      style={{ "--i": index } as CSSProperties}
+    >
+      <AppAvatar />
+
+      <div className="fe-release-main">
+        <header className="fe-release-head">
+          <span className="fe-release-author">Jimmy</span>
+
+          {isLatest && <span className="fe-release-badge">Новое</span>}
+
+          {/* <span className="fe-release-tag">{rel.tag_name}</span> */}
+
+          {rel.prerelease && (
+            <span className="fe-release-pill">Pre-release</span>
+          )}
+
+          {/* {isCurrent && (
+            <span className="fe-release-pill">
+              <span className="fe-release-pill-dot" aria-hidden="true" />
+              Установлен
+            </span>
+          )} */}
+
+          {rel.published_at && (
+            <span
+              className="fe-release-date"
+              title={formatReleaseDate(rel.published_at)}
+            >
+              {when || formatReleaseDate(rel.published_at)}
+            </span>
+          )}
+        </header>
+
+        <div className="fe-release-thread">
+          <h3 className="fe-release-title">{rel.title || rel.tag_name}</h3>
+
+          <ReleaseBody body={rel.body} defaultExpanded={isLatest} />
+
+          <button
+            type="button"
+            className="fe-release-gh-btn"
+            onClick={() => openUrl(rel.html_url)}
+          >
+            Открыть на GitHub ↗
+          </button>
+        </div>
+      </div>
+    </article>
+  );
+}
+
+function ReleaseSkeleton() {
+  return (
+    <div className="fe-release-feed" aria-hidden="true">
+      {[0, 1, 2].map((i) => (
+        <div
+          key={i}
+          className="fe-release-item"
+          style={{ "--i": i } as CSSProperties}
+        >
+          <span className="fe-release-avatar fe-sk" />
+          <div className="fe-release-main">
+            <div className="fe-release-head">
+              <span className="fe-sk-line w-20" />
+              <span className="fe-sk-line w-10" />
+            </div>
+            <div className="fe-release-thread">
+              <span className="fe-sk-line w-60 tall" />
+              <span className="fe-sk-line w-95" />
+              <span className="fe-sk-line w-75" />
+              <span className="fe-sk-line w-40" />
+            </div>
+          </div>
+        </div>
+      ))}
     </div>
   );
 }
@@ -179,24 +353,50 @@ export default function NewsSection() {
 
   const releases = data?.releases ?? [];
   const latest = releases[0];
+  const installed = data?.current_version ?? "";
+
+  const latestStable = releases.find((r) => !r.prerelease);
+  const updateAvailable =
+    !!installed &&
+    !!latestStable &&
+    compareVersions(latestStable.tag_name, installed) > 0;
+  const upToDate =
+    !!installed &&
+    !!latestStable &&
+    compareVersions(latestStable.tag_name, installed) <= 0;
 
   const jimmySpeech = loading
     ? "Заглядываю на GitHub за свежими обновлениями..."
     : error
       ? "Не получилось достучаться до GitHub. Проверь сеть и попробуй снова."
-      : latest
-        ? `Свежий релиз — ${latest.tag_name}! Листай ленту справа, чтобы посмотреть, что нового.`
-        : "На GitHub пока нет опубликованных релизов. Как выйдет первый — я сразу расскажу!";
+      : updateAvailable && latestStable
+        ? `Вышла ${latestStable.tag_name}! Загляни в ленту справа — там всё, что нового.`
+        : latest
+          ? `Ты на свежей версии. Последний релиз — ${latest.tag_name}.`
+          : "На GitHub пока нет опубликованных релизов. Как выйдет первый — я сразу расскажу!";
 
   return (
     <div className="fe-news">
       <div className="fe-news-layout">
-        {/* Левая колонка: без блоков, на фоне — полускрытый логотип Джимми и текст по центру */}
+        {/* Левая колонка: Джимми */}
         <aside className="fe-news-mascot-col">
           <JimmyWatermark />
 
           <span className="fe-jimmy-name">Джимми</span>
           <p className="fe-jimmy-text">{jimmySpeech}</p>
+
+          {!loading && !error && (updateAvailable || upToDate) && (
+            <span
+              className={`fe-jimmy-status ${
+                updateAvailable ? "is-update" : "is-ok"
+              }`}
+            >
+              {upToDate && (
+                <span className="fe-jimmy-status-dot" aria-hidden="true" />
+              )}
+              {updateAvailable ? "Доступно обновление" : "Версия актуальна"}
+            </span>
+          )}
 
           <div className="fe-jimmy-footer">
             <button
@@ -224,15 +424,13 @@ export default function NewsSection() {
               <span>{loading ? "Загрузка..." : "Обновить"}</span>
             </button>
 
-            {data?.current_version && (
-              <span className="fe-jimmy-ver">
-                Установлена v{data.current_version}
-              </span>
+            {installed && (
+              <span className="fe-jimmy-ver">Установлена v{installed}</span>
             )}
           </div>
         </aside>
 
-        {/* Правая колонка: блок с релизами */}
+        {/* Правая колонка: лента */}
         <div className="fe-news-feed-col">
           <div className="fe-home-stores-head">
             <h2>Лента обновлений</h2>
@@ -247,11 +445,7 @@ export default function NewsSection() {
             </div>
           )}
 
-          {loading && releases.length === 0 && !error && (
-            <div className="fe-news-state-card">
-              <p className="fe-home-empty">Загружаем релизы с GitHub...</p>
-            </div>
-          )}
+          {loading && releases.length === 0 && !error && <ReleaseSkeleton />}
 
           {!loading && !error && releases.length === 0 && (
             <div className="fe-news-state-card">
@@ -263,68 +457,18 @@ export default function NewsSection() {
 
           {releases.length > 0 && (
             <div className="fe-release-feed">
-              {releases.map((rel, idx) => {
-                const isLatest = idx === 0;
-                const isCurrent =
-                  data?.current_version &&
-                  normalizeTag(rel.tag_name) ===
-                    normalizeTag(data.current_version);
-
-                return (
-                  <article
-                    key={rel.id}
-                    className={`fe-release-card ${isLatest ? "is-latest" : ""}`}
-                  >
-                    <div className="fe-release-head">
-                      <div className="fe-release-badges">
-                        <span
-                          className={`fe-release-tag ${
-                            isLatest ? "is-latest" : ""
-                          }`}
-                        >
-                          {rel.tag_name}
-                        </span>
-
-                        {isLatest && (
-                          <span className="fe-release-pill is-new">
-                            Последний
-                          </span>
-                        )}
-
-                        {isCurrent && (
-                          <span className="fe-release-pill is-installed">
-                            Установлен
-                          </span>
-                        )}
-
-                        {rel.prerelease && (
-                          <span className="fe-release-pill">Pre-release</span>
-                        )}
-                      </div>
-
-                      {rel.published_at && (
-                        <span className="fe-release-date">
-                          {formatReleaseDate(rel.published_at)}
-                        </span>
-                      )}
-                    </div>
-
-                    <h3 className="fe-release-title">{rel.title}</h3>
-
-                    <ReleaseBody body={rel.body} />
-
-                    <div className="fe-release-footer">
-                      <button
-                        type="button"
-                        className="fe-release-gh-btn"
-                        onClick={() => openUrl(rel.html_url)}
-                      >
-                        Открыть на GitHub ↗
-                      </button>
-                    </div>
-                  </article>
-                );
-              })}
+              {releases.map((rel, idx) => (
+                <ReleaseCard
+                  key={rel.id}
+                  rel={rel}
+                  index={idx}
+                  isLatest={idx === 0}
+                  isCurrent={
+                    !!installed &&
+                    normalizeTag(rel.tag_name) === normalizeTag(installed)
+                  }
+                />
+              ))}
             </div>
           )}
         </div>
