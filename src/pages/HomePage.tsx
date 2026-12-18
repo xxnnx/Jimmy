@@ -36,7 +36,7 @@ type Product = {
   is_pinned: boolean;
 };
 
-type NavTab = "news" | "overview" | "stores" | "settings";
+type NavTab = "news" | "overview" | "settings";
 type ThemeMode = "dark" | "light";
 
 function EyeLogo({ pupilOffset }: { pupilOffset: { x: number; y: number } }) {
@@ -260,7 +260,7 @@ export default function HomePage() {
  const [theme, setTheme] = useState<ThemeMode>(() =>
     localStorage.getItem("fe-theme") === "light" ? "light" : "dark"
   );
-  const [stores, setStores] = useState<Store[]>([]);
+  const [, setStores] = useState<Store[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [productUrl, setProductUrl] = useState("");
@@ -607,38 +607,6 @@ function openAddModal() {
               />
             </svg>
           </button>
-
-          <button
-            type="button"
-            className={`fe-nav-item ${activeTab === "stores" ? "is-active" : ""}`}
-            onClick={() => setActiveTab("stores")}
-            title="Магазины"
-            aria-label="Магазины"
-          >
-            {stores.length > 0 && (
-              <span
-                className="fe-nav-badge"
-                aria-label={`Магазинов: ${stores.length}`}
-              >
-                {stores.length}
-              </span>
-            )}
-
-            <svg
-              viewBox="0 0 16 16"
-              className="fe-nav-icon"
-              fill="none"
-              aria-hidden="true"
-            >
-              <path
-                d="M2.5 4.5h11l-1 4.5h-9l-1-4.5Zm2 4.5v4m7-4v4"
-                stroke="currentColor"
-                strokeWidth="1.4"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-          </button>
         </nav>
 
         <div className="fe-sidebar-actions">
@@ -680,7 +648,7 @@ function openAddModal() {
           <div className="fe-home-brand" aria-label="fairEye">
             <EyeLogo pupilOffset={pupilOffset} />
             <span key={activeTab} className="fe-home-route-tag fe-route-swap">
-              [ {activeTab === "overview" ? "Home" : activeTab === "stores" ? "Stores" : activeTab === "news" ? "News" : "Settings"} ]
+              [ {activeTab === "overview" ? "Home" : activeTab === "news" ? "News" : "Settings"} ]
             </span>
           </div>
 
@@ -1063,36 +1031,6 @@ function openAddModal() {
                   );
                 })}
               </div>
-              )}
-            </div>
-          )}
-
-          {activeTab === "stores" && (
-            <div className="fe-home-stores">
-              <div className="fe-home-stores-head">
-                <h2>Все подключённые магазины</h2>
-                {stores.length > 0 && (
-                  <span className="fe-home-count">{stores.length}</span>
-                )}
-              </div>
-
-              {!error && stores.length === 0 ? (
-                <p className="fe-home-empty">Пока нет подключённых магазинов.</p>
-              ) : (
-                <div className="fe-store-grid-compact">
-                  {stores.map((store) => (
-                    <div className="fe-store-card-compact" key={store.id}>
-                      <div className="fe-store-card-top">
-                        <span className="fe-store-name">{store.name}</span>
-                        <span className="fe-store-status-pill">
-                          <span className="fe-store-dot" aria-hidden="true" />
-                          Подключён
-                        </span>
-                      </div>
-                      <span className="fe-store-url">{store.base_url}</span>
-                    </div>
-                  ))}
-                </div>
               )}
             </div>
           )}
