@@ -374,7 +374,6 @@
   font-weight: 600;
   color: var(--muted);
   background: var(--hover-bg);
-  border: 1px solid var(--glass-border);
   border-radius: 999px;
 }
 
@@ -1978,7 +1977,6 @@
 
 .fe-cat-square:hover {
   background: var(--glass-bg);
-  transform: translateY(-2px);
 }
 
 .fe-cat-square.is-selected {
@@ -3614,64 +3612,20 @@
 .fe-account-cover {
   position: relative;
   margin: -18px -20px 0;
-  height: 148px;
+  height: 150px;
   border-radius: 15px 15px 0 0;
   border-bottom: none;
   overflow: hidden;
-  background: #0b0b10;
+}
+
+.fe-home[data-theme="dark"] .fe-account-cover {
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
 }
 
 .fe-home[data-theme="light"] .fe-account-cover {
-  background: #f1f1f5;
-}
-
-.fe-home[data-theme="light"] .fe-account-cover-dots {
-  background-image: radial-gradient(
-    rgba(10, 10, 13, 0.12) 1px,
-    transparent 1px
-  );
-}
-
-.fe-home[data-theme="light"] .fe-account-cover-glow {
-  background: radial-gradient(
-    ellipse 60% 125% at 88% 48%,
-    rgba(225, 29, 72, 0.18) 0%,
-    rgba(225, 29, 72, 0.05) 55%,
-    transparent 82%
-  );
-}
-
-.fe-home[data-theme="light"] .fe-account-cover-eye {
-  opacity: 0.2;
-}
-
-.fe-account-cover-dots {
-  position: absolute;
-  inset: 0;
-  background-image: radial-gradient(rgba(255, 255, 255, 0.1) 1px, transparent 1px);
-  background-size: 16px 16px;
-}
-
-.fe-account-cover-glow {
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(
-    ellipse 55% 120% at 92% 50%,
-    rgba(225, 29, 72, 0.32) 0%,
-    rgba(225, 29, 72, 0.08) 55%,
-    transparent 80%
-  );
-}
-
-.fe-account-cover-eye {
-  position: absolute;
-  right: 24px;
-  top: 50%;
-  width: 126px;
-  height: 126px;
-  transform: translateY(-50%) rotate(-8deg);
-  opacity: 0.24;
-  pointer-events: none;
+  background: var(--bg);
+  border: 1px solid var(--glass-border);
 }
 
 .fe-profile-avatar-row {
@@ -3685,7 +3639,7 @@
   height: 66px;
   border-radius: 999px;
   box-sizing: border-box;
-  border: 4px solid var(--chip-bg);
+  /* border: 1px solid var(--glass-border); */
   display: grid;
   place-items: center;
   font-size: 26px;
@@ -3860,27 +3814,6 @@
   gap: 16px;
 }
 
-.fe-account-cover {
-  position: relative;
-  margin: -18px -20px 0;
-  height: 104px;
-  border-radius: 15px 15px 0 0;
-  border-bottom: none;
-  overflow: hidden;
-  background: #0b0b10;
-}
-
-.fe-account-cover-fade {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    to bottom,
-    transparent 35%,
-    var(--chip-bg) 100%
-  );
-  pointer-events: none;
-}
-
 .fe-account-center-head {
   position: relative;
   z-index: 2;
@@ -3924,8 +3857,7 @@
   border-radius: 999px;
   font-size: 11.5px;
   color: var(--muted);
-  background: var(--glass-bg);
-  border: 1px solid var(--glass-border);
+  background: var(--bg);
   font-variant-numeric: tabular-nums;
 }
 
@@ -3939,10 +3871,6 @@
   height: 6px;
   border-radius: 999px;
   background: var(--status-dot);
-}
-
-.fe-account-stat-dot.is-red {
-  background: var(--red);
 }
 
 .fe-account-cards-grid {

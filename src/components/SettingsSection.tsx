@@ -502,9 +502,9 @@ export default function SettingsSection({
           {selectedCategory === "account" && (
             <div className="fe-settings-pane fe-account-pane fe-home-enter">
               <div className="fe-account-cover" aria-hidden="true">
-                <div className="fe-account-cover-dots" />
-                <div className="fe-account-cover-glow" />
-                <svg viewBox="0 0 120 120" className="fe-account-cover-eye">
+                {/* <div className="fe-account-cover-dots" /> */}
+                {/* <div className="fe-account-cover-glow" /> */}
+                {/* <svg viewBox="0 0 130 130" className="fe-account-cover-eye">
                   <path
                     d="M26 64c13-10 25-28 23-43 10 6 15 17 13 28 10-4 23-4 30 4-8 6-19 8-25 15 10 6 21 15 19 28-10-2-19-10-26-17-4 11-2 26-11 34-4-11-2-25 4-36-10 2-17 0-23-13z"
                     fill="#e11d48"
@@ -512,7 +512,7 @@ export default function SettingsSection({
                   <circle cx="60" cy="64" r="10.5" fill="#f5f5f7" />
                   <circle cx="60" cy="64" r="4.2" fill="#050507" />
                 </svg>
-                <div className="fe-account-cover-fade" />
+                <div className="fe-account-cover-fade" /> */}
               </div>
 
               <div className="fe-account-center-head">
@@ -539,7 +539,7 @@ export default function SettingsSection({
 
                   <span className="fe-account-stat-pill">
                     <span
-                      className="fe-account-stat-dot is-red"
+                      className="fe-account-stat-dot"
                       aria-hidden="true"
                     />
                     Закреплено: <strong>{pinnedCount}</strong> / 3
