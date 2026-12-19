@@ -369,11 +369,12 @@
 }
 
 .fe-btn--primary:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.756);
-  border-color: rgba(120, 120, 120, 0.756);
+  color: var(--white);
+  background: rgba(255, 255, 255, 0.05);
+  border-color: var(--red);
 }
 
-.fe-switch {
+.fe-auth-switch {
   display: block;
   width: 100%;
   margin: 20px 0 0;
@@ -382,10 +383,9 @@
   line-height: 1.4;
   white-space: normal;
   color: var(--muted);
-  border: none;
 }
 
-.fe-switch a {
+.fe-auth-switch a {
   display: inline;
   width: auto;
   margin: 0;
@@ -400,7 +400,7 @@
   text-decoration: none;
 }
 
-.fe-switch a:hover {
+.fe-auth-switch a:hover {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -414,8 +414,10 @@
 }
 
 .fe-footer {
-  flex-shrink: 0;
-  margin-top: 0px;
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 16px;
   font-size: 12px;
   color: var(--muted);
   opacity: 0.7;

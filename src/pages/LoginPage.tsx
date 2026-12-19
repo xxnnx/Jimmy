@@ -144,7 +144,7 @@ export default function LoginPage() {
 
       {error && <p className="fe-status">{error}</p>}
 
-      <p className="fe-switch">
+      <p className="fe-auth-switch">
         Ещё нет аккаунта? <Link to="/register">Создай его!</Link>
       </p>
     </AuthLayout>

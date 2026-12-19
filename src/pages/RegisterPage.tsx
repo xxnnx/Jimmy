@@ -39,7 +39,7 @@ export default function RegisterPage() {
   }
 
   const steps = [
-    { label: "Логин", done: username.trim().length > 3 },
+    { label: "Логин", done: username.trim().length > 2 },
     { label: "Почта", done: EMAIL_RE.test(email.trim()) },
     { label: "Пароль", done: password.length > 7 },
     { label: "Повтор пароля", done: confirm.length > 7 && confirm === password },
@@ -93,7 +93,7 @@ export default function RegisterPage() {
 
       {error && <p className="fe-status">{error}</p>}
 
-      <p className="fe-switch">
+      <p className="fe-auth-switch">
         Уже есть аккаунт? <Link to="/login">Войти</Link>
       </p>
     </AuthLayout>
