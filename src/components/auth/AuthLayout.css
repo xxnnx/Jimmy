@@ -369,9 +369,8 @@
 }
 
 .fe-btn--primary:hover:not(:disabled) {
-  color: var(--white);
-  background: rgba(255, 255, 255, 0.05);
-  border-color: var(--red);
+  background: rgba(255, 255, 255, 0.756);
+  border-color: rgba(120, 120, 120, 0.756);
 }
 
 .fe-switch {
