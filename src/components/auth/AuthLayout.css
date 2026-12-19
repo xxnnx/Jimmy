@@ -25,9 +25,9 @@
 /* ───────── Каркас: слева сцена, справа форма, без панелей ───────── */
 
 .fe-shell {
-  position: fixed;
-  inset: 0;
-  z-index: 0;
+  position: relative;
+  width: 100%;
+  height: var(--shell-h, 100vh);
   display: grid;
   grid-template-columns: minmax(320px, 0.9fr) 1.1fr;
   background-color: var(--bg);
@@ -241,9 +241,9 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 32px 32px 18px;
+  padding: 24px 32px 48px;
   min-height: 0;
-  overflow-y: auto;
+  overflow: hidden;
 }
 
 .fe-content {
