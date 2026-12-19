@@ -28,8 +28,6 @@
 
 .fe-quick-card:hover {
   background: rgba(255, 255, 255, 0.07);
-  border-color: rgba(208, 200, 202, 0.5);
-  transform: translateY(-1px);
 }
 
 .fe-quick-card:active {
