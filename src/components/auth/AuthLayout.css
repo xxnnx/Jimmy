@@ -1,17 +1,6 @@
-
-@keyframes fePanelIn {
-  from { opacity: 0; transform: translateY(8px) scale(0.99); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
-}
-
-@keyframes feFieldIn {
-  from { opacity: 0; transform: translateY(-5px); }
+@keyframes feContentIn {
+  from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: translateY(0); }
-}
-
-@keyframes feFadeSwap {
-  from { opacity: 0; transform: scale(0.96); }
-  to { opacity: 1; transform: scale(1); }
 }
 
 @keyframes feStatusIn {
@@ -19,327 +8,85 @@
   to { opacity: 1; transform: translateY(0); }
 }
 
+@keyframes feBreathe {
+  0%, 100% { opacity: 0.55; transform: translateY(6%) scale(1); }
+  50% { opacity: 1; transform: translateY(0) scale(1.06); }
+}
+
+@keyframes fe-bubble-in {
+  from { opacity: 0; transform: translateY(6px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
 .fe-view-enter {
-  animation: fePanelIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: feContentIn 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-.fe-field-enter {
-  animation: feFieldIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-.fe-fade-swap {
-  animation: feFadeSwap 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-.fe-status-enter {
-  animation: feStatusIn 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
+/* ───────── Каркас: слева сцена, справа форма, без панелей ───────── */
 
 .fe-shell {
-  position: relative;
-  width: 100%;
-  min-height: 100vh;
-  display: grid;
-  place-items: center;
-  padding: 24px;
-  background-color: var(--bg);
-  background-image: radial-gradient(var(--dot) 1px, transparent 1px);
-  background-size: 20px 20px;
-  overflow: hidden;
-}
-
-.fe-bg-glow {
   position: fixed;
   inset: 0;
-  pointer-events: none;
   z-index: 0;
-  opacity: var(--cursor-glow, 0);
-  background: radial-gradient(
-    340px circle at var(--mx, 50%) var(--my, 50%),
-    rgba(225, 29, 72, 0.28) 0%,
-    rgba(225, 29, 72, 0.1) 45%,
-    transparent 75%
-  );
-  filter: blur(28px);
-  transition: opacity 0.25s ease;
-}
-
-.fe-panel-wrap {
-  position: relative;
-  width: 100%;
-  max-width: 720px;
-  z-index: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 14px;
-}
-
-.fe-panel {
-  position: relative;
-  z-index: 1;
-  width: 100%;
   display: grid;
-  grid-template-columns: 1.05fr 0.95fr;
-  border-radius: 22px;
+  grid-template-columns: minmax(320px, 0.9fr) 1.1fr;
+  background-color: var(--bg);
   overflow: hidden;
-  will-change: transform, opacity;
 }
 
-.fe-glass {
-  background: var(--glass-bg);
-  border: 1px solid var(--glass-border);
-  backdrop-filter: blur(18px) saturate(140%);
-  -webkit-backdrop-filter: blur(18px) saturate(140%);
-  box-shadow:
-    inset 0 1px 0 var(--glass-highlight),
-    0 24px 50px rgba(0, 0, 0, 0.6);
-}
+/* ───────── Левая сцена ───────── */
 
-.fe-left {
-  padding: 34px 32px;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-}
-
-.fe-brand {
-  margin-bottom: 20px;
-}
-
-.fe-subtitle {
-  margin: 8px 0 0;
-  font-size: 15px;
-  font-weight: 500;
-  color: var(--muted);
-  text-align: left;
-}
-
-.fe-lead {
-  margin: 0;
-  font-size: 22px;
-  line-height: 1.28;
-  font-weight: 800;
-  letter-spacing: -0.015em;
-  color: var(--white);
-  text-align: center;
-}
-
-.fe-lead-brand {
-  font-size: 26px;
-  line-height: 1;
-}
-
-.fe-script{
-  color: var(--white);
-}
-
-.fe-script-eye{
-  color: var(--red);
-}
-
-.fe-form {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.fe-input {
-  width: 100%;
-  padding: 11px 14px;
-  font-size: 14px;
-  color: var(--white);
-  background: var(--input-bg);
-  border: 1px solid var(--glass-border);
-  border-radius: 10px;
-  outline: none;
-  transition: border-color 0.18s ease, background-color 0.18s ease;
-}
-
-.fe-input::placeholder {
-  color: var(--muted);
-}
-
-.fe-input:focus {
-  background: var(--input-focus);
-  border-color: rgba(255, 255, 255, 0.42);
-}
-
-.fe-btn {
-  width: 100%;
-  margin-top: 4px;
-  padding: 11px 16px;
-  font-size: 14px;
-  font-weight: 600;
-  border-radius: 10px;
-  cursor: pointer;
-  transition:
-    background-color 0.2s ease,
-    color 0.2s ease,
-    border-color 0.2s ease,
-    backdrop-filter 0.2s ease,
-    transform 0.14s ease;
-}
-
-.fe-btn:active {
-  transform: scale(0.99);
-}
-
-.fe-btn--primary {
-  color: #050507;
-  background: var(--white);
-  border: 1px solid var(--white);
-}
-
-.fe-btn--primary:hover {
-  color: var(--white);
-  background: rgba(255, 255, 255, 0.05);
-  border-color: var(--red);
-}
-
-.fe-btn--secondary {
-  margin-top: 16px;
-  color: var(--white);
-  background: var(--input-bg);
-  border: 1px solid var(--glass-border);
-}
-
-.fe-btn--secondary:hover {
-  background: rgba(255, 255, 255, 0.05);
-  border-color: var(--red);
-}
-
-.fe-link {
-  align-self: center;
-  margin-top: 4px;
-  padding: 4px 6px;
-  font-size: 12.5px;
-  color: var(--muted);
-  background: none;
-  border: none;
-  cursor: pointer;
-  text-decoration: none;
-}
-
-.fe-link:hover {
-  color: var(--white);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-.fe-switch-row {
-  margin-top: 6px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-}
-
-.fe-switch-hint {
-  font-size: 12.5px;
-  color: var(--muted);
-}
-
-.fe-glass-pill {
-  padding: 5px 13px;
-  font-size: 12.5px;
-  font-weight: 600;
-  color: var(--white);
-  background: var(--frosted-bg);
-  border: 1px solid var(--frosted-border);
-  border-radius: 999px;
-  text-decoration: none;
-  cursor: pointer;
-}
-
-.fe-glass-pill:hover {
-  background: rgba(255, 255, 255, 0.07);
-  border-color: var(--red);
-}
-
-.fe-status {
-  margin: 14px 0 0;
-  font-size: 13px;
-  line-height: 1.4;
-  color: var(--red);
-  text-align: left;
-}
-
-.fe-right {
+.fe-stage {
   position: relative;
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  padding: 32px 28px;
-  border-left: 1px solid rgba(255, 255, 255, 0.08);
-  background: radial-gradient(
-    circle at 50% 50%,
-    rgba(255, 255, 255, 0.03) 0%,
-    transparent 70%
-  );
+  justify-content: space-between;
+  padding: 48px 32px 40px;
+  overflow: hidden;
 }
 
-.fe-visual {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  min-height: 210px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+/* Свечение снизу вверх с «дыханием» */
+.fe-glow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      120% 75% at 50% 112%,
+      rgba(225, 29, 72, 0.55) 0%,
+      rgba(225, 29, 72, 0.22) 38%,
+      transparent 72%
+    ),
+    linear-gradient(
+      to top,
+      rgba(225, 29, 72, 0.18) 0%,
+      transparent 60%
+    );
+  transform-origin: 50% 100%;
+  animation: feBreathe 6s ease-in-out infinite;
 }
 
-.fe-hero-svg {
+.fe-stage-hero {
   position: relative;
   z-index: 1;
-  width: 148px;
-  height: 148px;
-  filter: drop-shadow(0 12px 26px rgba(0, 0, 0, 0.65));
+  flex: 1;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
-.fe-pupil {
-  transform-box: fill-box;
-  transform-origin: center;
-  transition: transform 0.08s ease-out;
+.fe-stage-bottom {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 22px;
 }
 
-.fe-footer {
-  font-size: 12px;
-  color: var(--muted);
-  opacity: 0.7;
-  text-align: center;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .fe-view-enter,
-  .fe-field-enter,
-  .fe-fade-swap,
-  .fe-status-enter {
-    animation: none;
-  }
-}
-
-@media (max-width: 640px) {
-  .fe-panel {
-    grid-template-columns: 1fr;
-  }
-
-  .fe-right {
-    order: -1;
-    padding: 20px;
-    border-left: none;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-  }
-
-  .fe-visual {
-    min-height: 120px;
-  }
-
-  .fe-hero-svg {
-    width: 96px;
-    height: 96px;
-  }
-}
+/* ───────── Джимми ───────── */
 
 .fe-visual {
   position: relative;
@@ -349,10 +96,20 @@
 }
 
 .fe-hero-svg {
+  position: relative;
+  z-index: 1;
+  width: 168px;
+  height: 168px;
   transform: translateX(-14px);
+  filter: drop-shadow(0 12px 26px rgba(0, 0, 0, 0.55));
 }
 
-/* Облако выровнено правее и не даёт длинной фразе распадаться на 2 строки */
+.fe-pupil {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 0.08s ease-out;
+}
+
 .fe-speech-wrap {
   display: flex;
   flex-direction: column;
@@ -373,6 +130,7 @@
   letter-spacing: -0.01em;
   color: rgba(255, 255, 255, 0.94);
   border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.06);
   box-shadow:
     0 8px 24px rgba(0, 0, 0, 0.28),
     inset 0 1px 0 rgba(255, 255, 255, 0.28);
@@ -380,39 +138,327 @@
   -webkit-backdrop-filter: blur(12px) saturate(140%);
 }
 
-/* Стеклянный кружок под облачком */
 .fe-speech-dot {
   width: 7px;
   height: 7px;
   margin-top: 4px;
   margin-left: 18px;
   border-radius: 50%;
-  background: transparent;
+  background: rgba(255, 255, 255, 0.06);
   border: 1px solid rgba(255, 255, 255, 0.22);
   box-shadow:
     0 4px 12px rgba(0, 0, 0, 0.22),
     inset 0 1px 0 rgba(255, 255, 255, 0.25);
-  backdrop-filter: blur(10px) saturate(140%);
-  -webkit-backdrop-filter: blur(10px) saturate(140%);
 }
 
-@keyframes fe-bubble-in {
-  from {
-    opacity: 0;
-    transform: translateY(6px) scale(0.96);
+/* ───────── Шаги ───────── */
+
+.fe-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px 22px;
+}
+
+.fe-step {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.45);
+  transition: color 0.25s ease;
+}
+
+.fe-step-dot {
+  width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  font-weight: 700;
+  border-radius: 50%;
+  color: rgba(255, 255, 255, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  transition:
+    background-color 0.25s ease,
+    border-color 0.25s ease,
+    color 0.25s ease,
+    transform 0.25s ease;
+}
+
+.fe-step.is-active {
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.fe-step.is-active .fe-step-dot {
+  border-color: rgba(255, 255, 255, 0.7);
+  color: #fff;
+}
+
+.fe-step.is-done {
+  color: #fff;
+}
+
+.fe-step.is-done .fe-step-dot {
+  background: #fff;
+  border-color: #fff;
+  color: #050507;
+  transform: scale(1.08);
+}
+
+/* ───────── Тусклые юридические ссылки ───────── */
+
+.fe-legal {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 8px;
+  font-size: 11.5px;
+  color: rgba(255, 255, 255, 0.3);
+}
+
+.fe-legal a {
+  color: inherit;
+  text-decoration: none;
+  transition: color 0.18s ease;
+}
+
+.fe-legal a:hover {
+  color: rgba(255, 255, 255, 0.7);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ───────── Правая часть ───────── */
+
+.fe-right {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 32px 32px 18px;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.fe-content {
+  width: 100%;
+  max-width: 400px;
+  margin: auto 0;
+  /* поднимаем блок чуть выше центра */
+  padding-bottom: 6vh;
+}
+
+.fe-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.fe-title {
+  margin: 0;
+  font-size: 28px;
+  line-height: 1.2;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--white);
+}
+
+.fe-subtitle {
+  margin: 10px 0 28px;
+  font-size: 14.5px;
+  line-height: 1.45;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.fe-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.fe-input {
+  width: 100%;
+  padding: 12px 14px;
+  font-size: 14px;
+  color: var(--white);
+  background: var(--input-bg);
+  border: 1px solid var(--glass-border);
+  border-radius: 10px;
+  outline: none;
+  transition: border-color 0.18s ease, background-color 0.18s ease;
+}
+
+.fe-input::placeholder {
+  color: var(--muted);
+}
+
+.fe-input:focus {
+  background: var(--input-focus);
+  border-color: rgba(255, 255, 255, 0.42);
+}
+
+/* Поле пароля с глазком */
+.fe-password {
+  position: relative;
+}
+
+.fe-password .fe-input {
+  padding-right: 42px;
+}
+
+.fe-eye {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  transform: translateY(-50%);
+  color: var(--muted);
+  background: none;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+
+.fe-eye:hover,
+.fe-eye:focus-visible {
+  color: var(--white);
+  outline: none;
+}
+
+.fe-btn {
+  width: 100%;
+  margin-top: 6px;
+  padding: 12px 16px;
+  font-size: 14px;
+  font-weight: 600;
+  border-radius: 10px;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease,
+    transform 0.14s ease,
+    opacity 0.2s ease;
+}
+
+.fe-btn:active:not(:disabled) {
+  transform: scale(0.99);
+}
+
+.fe-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.fe-btn--primary {
+  color: #050507;
+  background: var(--white);
+  border: 1px solid var(--white);
+}
+
+.fe-btn--primary:hover:not(:disabled) {
+  color: var(--white);
+  background: rgba(255, 255, 255, 0.05);
+  border-color: var(--red);
+}
+
+.fe-switch {
+  display: block;
+  width: 100%;
+  margin: 20px 0 0;
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.4;
+  white-space: normal;
+  color: var(--muted);
+  border: none;
+}
+
+.fe-switch a {
+  display: inline;
+  width: auto;
+  margin: 0;
+  padding: 0;
+  background: none;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  color: var(--white);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.fe-switch a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.fe-status {
+  margin: 14px 0 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--red);
+  animation: feStatusIn 0.2s ease both;
+}
+
+.fe-footer {
+  flex-shrink: 0;
+  margin-top: 0px;
+  font-size: 12px;
+  color: var(--muted);
+  opacity: 0.7;
+  text-align: center;
+}
+
+/* ───────── Адаптив ───────── */
+
+@media (max-width: 760px) {
+  .fe-shell {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto minmax(0, 1fr);
   }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
+
+  .fe-row {
+    grid-template-columns: 1fr;
+  }
+
+  .fe-stage {
+    padding: 28px 20px 24px;
+    gap: 18px;
+  }
+
+  .fe-hero-svg {
+    width: 110px;
+    height: 110px;
+  }
+
+  .fe-right {
+    padding: 28px 20px 20px;
   }
 }
 
-:root[data-theme="light"] .fe-speech-bubble,
-:root[data-theme="light"] .fe-speech-dot {
-  color: rgba(10, 10, 14, 0.9);
-  background: rgba(255, 255, 255, 0.65);
-  border-color: rgba(15, 23, 42, 0.12);
-  box-shadow:
-    0 8px 20px rgba(15, 23, 42, 0.08),
-    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+@media (prefers-reduced-motion: reduce) {
+  .fe-view-enter,
+  .fe-status,
+  .fe-speech-wrap {
+    animation: none;
+  }
+
+  .fe-glow {
+    animation: none;
+    opacity: 0.8;
+  }
 }

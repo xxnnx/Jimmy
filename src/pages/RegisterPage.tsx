@@ -1,9 +1,11 @@
-
 import { useState } from "react";
+import type { FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { AuthLayout } from "../components/auth/AuthLayout";
-import "./RegisterPage.css";
+import { PasswordInput } from "../components/auth/PasswordInput";
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function RegisterPage() {
   const { register } = useAuth();
@@ -12,72 +14,88 @@ export default function RegisterPage() {
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
   const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
-  async function handleRegister() {
+  async function handleRegister(e?: FormEvent) {
+    e?.preventDefault();
+    if (loading) return;
+
+    if (password !== confirm) {
+      setError("Пароли не совпадают");
+      return;
+    }
+
     try {
       setError("");
-
+      setLoading(true);
       await register(username, email, password);
-
       navigate("/login");
-    } catch (error) {
-      setError(String(error));
+    } catch (err) {
+      setError(String(err));
+      setLoading(false);
     }
   }
 
+  const steps = [
+    { label: "Логин", done: username.trim().length > 3 },
+    { label: "Почта", done: EMAIL_RE.test(email.trim()) },
+    { label: "Пароль", done: password.length > 7 },
+    { label: "Повтор пароля", done: confirm.length > 7 && confirm === password },
+  ];
+
   return (
-    <AuthLayout>
-      <div className="register-page">
-        <div className="fe-brand">
-          <h1 className="fe-lead">
-            Создайте свой аккаунт{" "}
-            <span className="fe-script fe-lead-brand">
-            </span>
-          </h1>
-        </div>
+    <AuthLayout steps={steps} showLegal>
+      <h1 className="fe-title">Создайте аккаунт</h1>
+      <p className="fe-subtitle">
+        Расскажите о себе, и Джимми откроет вам дверь
+      </p>
 
-        <div className="fe-form">
-          <input
-            className="fe-input"
-            placeholder="Логин"
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-          />
+      <form className="fe-form" onSubmit={handleRegister}>
+        <input
+          className="fe-input"
+          placeholder="Логин"
+          autoComplete="username"
+          value={username}
+          onChange={(e) => setUsername(e.target.value)}
+        />
 
-          <input
-            className="fe-input"
-            type="email"
-            placeholder="Email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-          />
+        <input
+          className="fe-input"
+          type="email"
+          placeholder="Почта"
+          autoComplete="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+        />
 
-          <input
-            className="fe-input"
-            type="password"
+        <div className="fe-row">
+          <PasswordInput
             placeholder="Пароль"
+            autoComplete="new-password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
           />
 
-          <button
-            className="fe-btn fe-btn--primary"
-            onClick={handleRegister}
-          >
-            Зарегистрироваться
-          </button>
-
-          <div className="fe-switch-row">
-            <span className="fe-switch-hint">Уже есть аккаунт?</span>
-
-            <Link className="fe-glass-pill" to="/login">
-              Войти
-            </Link>
-          </div>
+          <PasswordInput
+            placeholder="Повтор пароля"
+            autoComplete="new-password"
+            value={confirm}
+            onChange={(e) => setConfirm(e.target.value)}
+          />
         </div>
-      </div>
-        {error && <p className="fe-status">{error}</p>}
+
+        <button className="fe-btn fe-btn--primary" type="submit" disabled={loading}>
+          {loading ? "Создаём..." : "Зарегистрироваться"}
+        </button>
+      </form>
+
+      {error && <p className="fe-status">{error}</p>}
+
+      <p className="fe-switch">
+        Уже есть аккаунт? <Link to="/login">Войти</Link>
+      </p>
     </AuthLayout>
   );
 }

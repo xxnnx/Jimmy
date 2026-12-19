@@ -1,24 +1,3 @@
-
-.login-page {
-  width: 100%;
-}
-
-.login-page .fe-brand {
-  margin-bottom: 28px;
-}
-
-.login-page .fe-form {
-  gap: 14px;
-}
-
-.login-page .fe-btn {
-  margin-top: 8px;
-}
-
-.login-page .fe-status {
-  animation: feStatusIn 0.2s ease both;
-}
-
 .fe-quick-wrap {
   display: flex;
   flex-direction: column;
