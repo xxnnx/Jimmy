@@ -1,5 +1,5 @@
-import { useRef, useState } from "react";
-import type { ReactNode, PointerEvent, Ref } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
+import type { ReactNode, PointerEvent, Ref, CSSProperties } from "react";
 import "./AuthLayout.css";
 
 export type AuthStep = {
@@ -109,7 +109,44 @@ type AuthLayoutProps = {
 
 export function AuthLayout({ children, steps, showLegal = false }: AuthLayoutProps) {
   const svgRef = useRef<SVGSVGElement>(null);
+  const shellRef = useRef<HTMLElement>(null);
   const [pupilOffset, setPupilOffset] = useState({ x: 0, y: 0 });
+  const [shellHeight, setShellHeight] = useState<string>("100vh");
+
+  useLayoutEffect(() => {
+    const html = document.documentElement;
+    const body = document.body;
+    const prev = {
+      htmlOverflow: html.style.overflow,
+      bodyOverflow: body.style.overflow,
+      htmlOverscroll: html.style.overscrollBehavior,
+      bodyOverscroll: body.style.overscrollBehavior,
+    };
+
+    html.style.overflow = "hidden";
+    body.style.overflow = "hidden";
+    html.style.overscrollBehavior = "none";
+    body.style.overscrollBehavior = "none";
+
+    return () => {
+      html.style.overflow = prev.htmlOverflow;
+      body.style.overflow = prev.bodyOverflow;
+      html.style.overscrollBehavior = prev.htmlOverscroll;
+      body.style.overscrollBehavior = prev.bodyOverscroll;
+    };
+  }, []);
+
+  useLayoutEffect(() => {
+    function measure() {
+      const el = shellRef.current;
+      if (!el) return;
+      const top = el.getBoundingClientRect().top + window.scrollY;
+      setShellHeight(`${Math.max(0, window.innerHeight - top)}px`);
+    }
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, []);
 
   function handlePointerMove(e: PointerEvent<HTMLElement>) {
     const svgEl = svgRef.current;
@@ -137,7 +174,9 @@ export function AuthLayout({ children, steps, showLegal = false }: AuthLayoutPro
 
   return (
     <main
+      ref={shellRef}
       className="fe-shell"
+      style={{ "--shell-h": shellHeight } as CSSProperties}
       onPointerMove={handlePointerMove}
       onPointerLeave={handlePointerLeave}
     >
