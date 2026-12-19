@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
-import type { MouseEvent } from "react";
+import type { MouseEvent, FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { invoke } from "@tauri-apps/api/core";
 import { useAuth } from "../context/AuthContext";
 import { AuthLayout } from "../components/auth/AuthLayout";
+import { PasswordInput } from "../components/auth/PasswordInput";
 import "./LoginPage.css";
 
 type SavedAccount = {
@@ -19,6 +20,7 @@ export default function LoginPage() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
   const [lastAccount, setLastAccount] = useState<SavedAccount | null>(null);
   const [quickLoading, setQuickLoading] = useState(false);
 
@@ -28,13 +30,17 @@ export default function LoginPage() {
       .catch(() => {});
   }, []);
 
-  async function handleLogin() {
+  async function handleLogin(e?: FormEvent) {
+    e?.preventDefault();
+    if (loading) return;
     try {
       setError("");
+      setLoading(true);
       await login(username, password);
       navigate("/");
     } catch (err) {
       setError(String(err));
+      setLoading(false);
     }
   }
 
@@ -59,11 +65,21 @@ export default function LoginPage() {
     setLastAccount(null);
   }
 
+  const loginDone = username.trim().length > 2;
+  const passwordDone = password.length > 7;
+
+  const steps = [
+    { label: "Логин", done: loginDone },
+    { label: "Пароль", done: passwordDone },
+    { label: "Вход", done: loading },
+  ];
+
   return (
-    <AuthLayout>
-      <div className="fe-brand">
-        <h1 className="fe-lead"> </h1>
-      </div>
+    <AuthLayout steps={steps}>
+      <h1 className="fe-title">Войдите в аккаунт</h1>
+      <p className="fe-subtitle">
+        Введите нужные слова, чтобы попасть в гости к Джимми
+      </p>
 
       {lastAccount && (
         <div className="fe-quick-wrap">
@@ -105,32 +121,32 @@ export default function LoginPage() {
         </div>
       )}
 
-      <div className="fe-form">
+      <form className="fe-form" onSubmit={handleLogin}>
         <input
           className="fe-input"
           placeholder="Логин"
+          autoComplete="username"
           value={username}
           onChange={(e) => setUsername(e.target.value)}
         />
 
-        <input
-          className="fe-input"
-          type="password"
+        <PasswordInput
           placeholder="Пароль"
+          autoComplete="current-password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
         />
 
-        <button className="fe-btn fe-btn--primary" onClick={handleLogin}>
-          Войти
+        <button className="fe-btn fe-btn--primary" type="submit" disabled={loading}>
+          {loading ? "Входим..." : "Вход"}
         </button>
-
-        <Link className="fe-link" to="/register">
-          Создать аккаунт
-        </Link>
-      </div>
+      </form>
 
       {error && <p className="fe-status">{error}</p>}
+
+      <p className="fe-auth-switch">
+        Ещё нет аккаунта? <Link to="/register">Создай его!</Link>
+      </p>
     </AuthLayout>
   );
 }
