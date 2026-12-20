@@ -111,6 +111,7 @@ pub struct Product {
     pub currency: String,
     pub previous_price: Option<i64>,
     pub is_pinned: bool,
+    pub image_url: Option<String>,
 }
 
 #[tauri::command]
@@ -134,6 +135,7 @@ pub async fn get_products(pool: State<'_, SqlitePool>) -> Result<Vec<Product>, S
             p.target_price,
             p.is_pinned,
             p.currency,
+            p.image_url,
             (
                 SELECT ph.price
                 FROM price_history ph
