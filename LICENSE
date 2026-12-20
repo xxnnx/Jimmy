@@ -1,21 +1,46 @@
-MIT License
+Business Source License 1.1
 
-Copyright (c) 2026 xxnnx
+Licensor: [xxnnx]
+Licensed Work: Jimmy (Marketplace Price Tracker)
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+The Licensed Work is © 2026 [xxnnx].
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+Additional Use Grant:
+You may use the Licensed Work solely for personal, non-commercial, and educational purposes. Commercial use, including but not limited to offering the Licensed Work as a paid service, integrating it into a commercial product, or monetizing access to its functionality or data, is strictly prohibited without a separate commercial license from the Licensor.
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+Change Date:
+2030-12-20
+
+Change License:
+Apache License, Version 2.0
+
+-------------------------------------------------------------------------------
+BSL 1.1 License Text
+-------------------------------------------------------------------------------
+
+1. Definitions
+
+"Licensor" means the person or entity that distributes the Licensed Work under this License.
+"Licensed Work" means the software, source code, and documentation distributed by the Licensor under this License.
+"Change Date" means the date specified above on which the Licensed Work becomes available under the Change License.
+"Change License" means the open-source license specified above.
+
+2. Grant of Rights
+
+Subject to the terms and conditions of this License, the Licensor hereby grants you a worldwide, royalty-free, non-exclusive license to use, copy, modify, and distribute the Licensed Work solely within the scope of the Additional Use Grant until the Change Date.
+
+3. Restrictions
+
+You may not use the Licensed Work outside the scope of the Additional Use Grant prior to the Change Date unless you have obtained a separate commercial license from the Licensor. You must retain all copyright, patent, trademark, and attribution notices in all copies of the Licensed Work.
+
+4. Conversion to Change License
+
+On the Change Date, the Licensed Work will automatically become licensed under the Change License, and the restrictions in Section 3 will no longer apply to the Licensed Work.
+
+5. Disclaimer of Warranty and Limitation of Liability (Marketplace & Third-Party Risks)
+
+THE LICENSED WORK IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, AND NON-INFRINGEMENT.
+
+IN NO EVENT SHALL THE LICENSOR BE LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT, OR OTHERWISE, ARISING FROM, OUT OF, OR IN CONNECTION WITH THE LICENSED WORK OR THE USE OR OTHER DEALINGS IN THE LICENSED WORK.
+
+SPECIFICALLY, THE LICENSOR ASSUMES NO RESPONSIBILITY OR LIABILITY FOR ANY ACCOUNT SUSPENSIONS, IP BLOCKS, RATE LIMITING, CAPTCHAS, OR OTHER RESTRICTIONS IMPOSED BY THIRD-PARTY WEBSITES OR MARKETPLACES AS A RESULT OF USING THIS SOFTWARE. THE USER ASSUMES ALL RISKS ASSOCIATED WITH DATA SCRAPING AND AUTOMATED REQUESTS.
