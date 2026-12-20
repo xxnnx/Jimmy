@@ -83,8 +83,6 @@ export default function LoginPage() {
 
       {lastAccount && (
         <div className="fe-quick-wrap">
-          <span className="fe-quick-caption">Последняя сессия</span>
-
           <div
             className="fe-quick-card"
             role="button"
