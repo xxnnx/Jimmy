@@ -8,6 +8,7 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import { listen } from "@tauri-apps/api/event";
 import SettingsSection from "../components/SettingsSection";
 import NewsSection from "./NewsSection";
+import { CardChangeGlow } from "../components/CardChangeAura";
 
 type Store = {
   id: number;
@@ -35,6 +36,7 @@ type Product = {
   currency: string;
   is_pinned: boolean;
   image_url: string | null;
+  has_unseen_change: boolean;
 };
 
 type NavTab = "news" | "overview" | "settings";
@@ -177,24 +179,6 @@ function splitProductTitle(fullName: string, fallbackStore: string) {
   };
 }
 
-function getPriceTrend(current: number, previous: number | null) {
-  if (previous === null || previous === current || previous <= 0) {
-    return { kind: "flat" as const, label: "Без изменений" };
-  }
-  const diff = current - previous;
-  const pct = Math.round((Math.abs(diff) / previous) * 100);
-  if (diff < 0) {
-    return {
-      kind: "down" as const,
-      label: pct >= 1 ? `↓ -${pct}%` : "↓ Дешевле",
-    };
-  }
-  return {
-    kind: "up" as const,
-    label: pct >= 1 ? `↑ +${pct}%` : "↑ Дороже",
-  };
-}
-
 function StoreAvatar({
   storeName,
   fallbackLetter,
@@ -298,6 +282,8 @@ export default function HomePage() {
   };
 
   async function openProductDetails(id: number) {
+    setProducts((prev) => prev.map((p) => (p.id === id ? { ...p, has_unseen_change: false } : p)));
+    invoke("mark_product_seen", { id }).catch(console.error);
     setDetailsOpen(true);
     setDetailsLoading(true);
     setDetailsError("");
@@ -478,15 +464,10 @@ function openAddModal() {
     setIsModalOpen(false);
   }
 
-  function getDiscountPercent(
-  current: number | null,
-  previous: number | null
-): number | null {
-  if (current == null || previous == null || previous <= 0 || previous <= current) {
-    return null;
+  function getDiscountPercent(current: number | null, previous: number | null): number | null {
+    if (current == null || previous == null || previous <= 0 || previous <= current) { return null; }
+    return Math.round((1 - current / previous) * 100);
   }
-  return Math.round((1 - current / previous) * 100);
-}
 
   async function handleAddProduct(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -826,11 +807,17 @@ function openAddModal() {
 
                     return (
                       <article
-                        className={`fe-product-card ${product.is_pinned ? "is-pinned" : ""} ${
+                        className={`fe-product-card ${
+                          product.is_pinned ? "is-pinned" : ""
+                        } ${product.has_unseen_change ? "has-change" : ""} ${
                           isMenuOpen ? "is-menu-open" : ""
                         }`}
                         key={product.id}
                       >
+                        {product.previous_price !== null &&
+                          product.current_price !== product.previous_price && (
+                            <CardChangeGlow key={product.current_price} active={product.has_unseen_change} />
+                        )}
                         {product.is_pinned && (
                           <div className="fe-card-pin-strip">
                             <svg

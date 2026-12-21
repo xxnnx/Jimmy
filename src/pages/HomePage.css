@@ -4739,3 +4739,30 @@
 .fe-card-dropdown-item:hover {
   background: rgba(255, 255, 255, 0.1);
 }
+.fe-product-card {
+  position: relative;
+  border-radius: 12px;
+}
+
+.fe-product-card > .fe-glow {
+  z-index: 0;
+}
+.fe-product-card > :not(.fe-glow):not(.fe-card-pin-strip) {
+  position: relative;
+  z-index: 1;
+}
+
+.fe-product-card > .fe-card-pin-strip {
+  z-index: 5;
+}
+
+.fe-product-card {
+  position: relative;
+}
+
+.fe-product-card > .fe-glow {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
