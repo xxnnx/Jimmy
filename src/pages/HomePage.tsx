@@ -8,6 +8,7 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import { listen } from "@tauri-apps/api/event";
 import SettingsSection from "../components/SettingsSection";
 import NewsSection from "./NewsSection";
+import { CardChangeGlow } from "../components/CardChangeAura";
 
 type Store = {
   id: number;
@@ -35,6 +36,7 @@ type Product = {
   currency: string;
   is_pinned: boolean;
   image_url: string | null;
+  has_unseen_change: boolean;
 };
 
 type NavTab = "news" | "overview" | "settings";
@@ -177,24 +179,6 @@ function splitProductTitle(fullName: string, fallbackStore: string) {
   };
 }
 
-function getPriceTrend(current: number, previous: number | null) {
-  if (previous === null || previous === current || previous <= 0) {
-    return { kind: "flat" as const, label: "Без изменений" };
-  }
-  const diff = current - previous;
-  const pct = Math.round((Math.abs(diff) / previous) * 100);
-  if (diff < 0) {
-    return {
-      kind: "down" as const,
-      label: pct >= 1 ? `↓ -${pct}%` : "↓ Дешевле",
-    };
-  }
-  return {
-    kind: "up" as const,
-    label: pct >= 1 ? `↑ +${pct}%` : "↑ Дороже",
-  };
-}
-
 function StoreAvatar({
   storeName,
   fallbackLetter,
@@ -298,6 +282,8 @@ export default function HomePage() {
   };
 
   async function openProductDetails(id: number) {
+    setProducts((prev) => prev.map((p) => (p.id === id ? { ...p, has_unseen_change: false } : p)));
+    invoke("mark_product_seen", { id }).catch(console.error);
     setDetailsOpen(true);
     setDetailsLoading(true);
     setDetailsError("");
@@ -476,6 +462,11 @@ function openAddModal() {
     if (loading) return;
     setError("");
     setIsModalOpen(false);
+  }
+
+  function getDiscountPercent(current: number | null, previous: number | null): number | null {
+    if (current == null || previous == null || previous <= 0 || previous <= current) { return null; }
+    return Math.round((1 - current / previous) * 100);
   }
 
   async function handleAddProduct(e: FormEvent<HTMLFormElement>) {
@@ -686,8 +677,6 @@ function openAddModal() {
         </header>
 
         <section key={activeTab} className="fe-home-content fe-home-enter">
-          <div className="fe-home-hero">
-          </div>
           {activeTab === "news" && <NewsSection />}
           {activeTab === "overview" && (
             <div className="fe-products">
@@ -812,21 +801,23 @@ function openAddModal() {
                       product.name,
                       product.store_name
                     );
-                    const avatarLetter =
-                      seller.trim().slice(0, 1).toUpperCase() || "?";
-                    const trend = getPriceTrend(
-                      product.current_price,
-                      product.previous_price
-                    );
+                    const discount = getDiscountPercent(product.current_price, product.previous_price);
+                    const avatarLetter = seller.trim().slice(0, 1).toUpperCase() || "?";
                     const isMenuOpen = openMenuId === product.id;
 
                     return (
                       <article
                         className={`fe-product-card ${
                           product.is_pinned ? "is-pinned" : ""
-                        } ${isMenuOpen ? "is-menu-open" : ""}`}
+                        } ${product.has_unseen_change ? "has-change" : ""} ${
+                          isMenuOpen ? "is-menu-open" : ""
+                        }`}
                         key={product.id}
                       >
+                        {product.previous_price !== null &&
+                          product.current_price !== product.previous_price && (
+                            <CardChangeGlow key={product.current_price} active={product.has_unseen_change} />
+                        )}
                         {product.is_pinned && (
                           <div className="fe-card-pin-strip">
                             <svg
@@ -845,29 +836,27 @@ function openAddModal() {
                         )}
 
                         <div className="fe-card-layout">
-                          {product.image_url && !brokenImages[product.id] ? (
-                            <button
-                              type="button"
-                              className="fe-card-thumb-btn"
-                              onClick={() => openProductDetails(product.id)}
-                              title={title}
-                              aria-label={`Подробнее: ${title}`}
-                            >
-                              <img
-                                src={product.image_url}
-                                alt={title}
-                                className="fe-card-thumb"
-                                loading="lazy"
-                                onError={() =>
-                                  setBrokenImages((prev) => ({
-                                    ...prev,
-                                    [product.id]: true,
-                                  }))
-                                }
-                              />
-                            </button>
-                          ) : (
-                            <div
+                          <div className="fe-card-media">
+                            {product.image_url && !brokenImages[product.id] ? (
+                              <button
+                                type="button"
+                                className="fe-card-thumb-btn"
+                                onClick={() => openProductDetails(product.id)}
+                                title={title}
+                                aria-label={`Подробнее: ${title}`}
+                              >
+                                <img
+                                  src={product.image_url}
+                                  alt={title}
+                                  className="fe-card-thumb"
+                                  loading="lazy"
+                                  onError={() =>
+                                    setBrokenImages((prev) => ({ ...prev, [product.id]: true }))
+                                  }
+                                />
+                              </button>
+                            ) : (
+                              <div
                               className="fe-card-thumb-empty"
                               aria-hidden="true"
                             >
@@ -896,7 +885,26 @@ function openAddModal() {
                                 />
                               </svg>
                             </div>
-                          )}
+                            )}
+
+                            {discount !== null && (
+                              <span className="fe-card-badge is-discount">−{discount}%</span>
+                            )}
+
+                            {product.target_price !== null ? (
+                              <span className="fe-card-badge is-target" title="Целевая цена">
+                                {formatPrice(product.target_price, product.currency)}
+                              </span>
+                            ) : (
+                              <button
+                                type="button"
+                                className="fe-card-badge is-target is-empty"
+                                onClick={() => openProductDetails(product.id)}
+                              >
+                                + Цель
+                              </button>
+                            )}
+                          </div>
 
                           <div className="fe-card-right">
                             <div className="fe-product-top">
@@ -905,17 +913,11 @@ function openAddModal() {
                                   storeName={product.store_name}
                                   fallbackLetter={avatarLetter}
                                 />
-
                                 <div className="fe-card-seller-meta">
-                                  <span
-                                    className="fe-card-seller"
-                                    title={seller}
-                                  >
+                                  <span className="fe-card-seller" title={seller}>
                                     {seller}
                                   </span>
-                                  <span className="fe-card-platform">
-                                    {product.store_name}
-                                  </span>
+                                  <span className="fe-card-platform">{product.store_name}</span>
                                 </div>
                               </div>
 
@@ -927,19 +929,13 @@ function openAddModal() {
                                   type="button"
                                   className="fe-card-menu-btn"
                                   onClick={() =>
-                                    setOpenMenuId((prev) =>
-                                      prev === product.id ? null : product.id
-                                    )
+                                    setOpenMenuId((prev) => (prev === product.id ? null : product.id))
                                   }
                                   title="Действия"
                                   aria-label="Действия с товаром"
                                   aria-expanded={isMenuOpen}
                                 >
-                                  <svg
-                                    viewBox="0 0 16 16"
-                                    fill="currentColor"
-                                    aria-hidden="true"
-                                  >
+                                  <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
                                     <circle cx="3.2" cy="8" r="1.25" />
                                     <circle cx="8" cy="8" r="1.25" />
                                     <circle cx="12.8" cy="8" r="1.25" />
@@ -959,11 +955,7 @@ function openAddModal() {
                                     >
                                       <svg
                                         viewBox="0 0 16 16"
-                                        fill={
-                                          product.is_pinned
-                                            ? "currentColor"
-                                            : "none"
-                                        }
+                                        fill={product.is_pinned ? "currentColor" : "none"}
                                         aria-hidden="true"
                                       >
                                         <path
@@ -973,11 +965,7 @@ function openAddModal() {
                                           strokeLinejoin="round"
                                         />
                                       </svg>
-                                      <span>
-                                        {product.is_pinned
-                                          ? "Открепить"
-                                          : "Закрепить"}
-                                      </span>
+                                      <span>{product.is_pinned ? "Открепить" : "Закрепить"}</span>
                                     </button>
 
                                     <button
@@ -989,11 +977,7 @@ function openAddModal() {
                                         handleOpenProduct(e, product.url);
                                       }}
                                     >
-                                      <svg
-                                        viewBox="0 0 16 16"
-                                        fill="none"
-                                        aria-hidden="true"
-                                      >
+                                      <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
                                         <path
                                           d="M5 11 11 5m0 0H5.5M11 5v5.5"
                                           stroke="currentColor"
@@ -1015,11 +999,7 @@ function openAddModal() {
                                         handleDeleteProduct(product.id);
                                       }}
                                     >
-                                      <svg
-                                        viewBox="0 0 16 16"
-                                        fill="none"
-                                        aria-hidden="true"
-                                      >
+                                      <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
                                         <path
                                           d="M2.5 4.5h11M6 4.5V3a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v1.5m-5.5 0 .7 8.2a1 1 0 0 0 1 .8h3.6a1 1 0 0 0 1-.8l.7-8.2"
                                           stroke="currentColor"
@@ -1045,56 +1025,16 @@ function openAddModal() {
 
                             <div className="fe-product-price-row">
                               <span className="fe-product-price">
-                                {formatPrice(
-                                  product.current_price,
-                                  product.currency
-                                )}
+                                {formatPrice(product.current_price, product.currency)}
                               </span>
-
                               {product.previous_price !== null &&
-                                product.previous_price !==
-                                  product.current_price && (
+                                product.previous_price !== product.current_price && (
                                   <s className="fe-product-old-price">
-                                    {formatPrice(
-                                      product.previous_price,
-                                      product.currency
-                                    )}
+                                    {formatPrice(product.previous_price, product.currency)}
                                   </s>
                                 )}
                             </div>
                           </div>
-                        </div>
-
-                        <div className="fe-card-tags">
-                          <span
-                            className={`fe-card-tag ${
-                              trend.kind === "down"
-                                ? "is-down"
-                                : trend.kind === "up"
-                                  ? "is-up"
-                                  : ""
-                            }`}
-                          >
-                            {trend.label}
-                          </span>
-
-                          {product.target_price !== null ? (
-                            <span className="fe-card-tag is-target">
-                              Цель{" "}
-                              {formatPrice(
-                                product.target_price,
-                                product.currency
-                              )}
-                            </span>
-                          ) : (
-                            <button
-                              type="button"
-                              className="fe-card-tag fe-card-tag-btn"
-                              onClick={() => openProductDetails(product.id)}
-                            >
-                              + Задать цель
-                            </button>
-                          )}
                         </div>
                       </article>
                     );

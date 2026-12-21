@@ -117,6 +117,7 @@ pub fn run() {
             commands::products::set_target_price,
             commands::products::toggle_pin_product,
             commands::products::refresh_product,
+            commands::products::mark_product_seen,
             commands::auth::get_last_account,
             commands::auth::quick_login,
             commands::auth::forget_last_account,

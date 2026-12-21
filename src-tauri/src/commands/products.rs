@@ -112,12 +112,14 @@ pub struct Product {
     pub previous_price: Option<i64>,
     pub is_pinned: bool,
     pub image_url: Option<String>,
+    pub has_unseen_change: bool,
 }
 
 #[tauri::command]
 pub async fn get_products(pool: State<'_, SqlitePool>) -> Result<Vec<Product>, String> {
     let pool = pool.inner();
     ensure_pinned_column(pool).await?;
+    ensure_unseen_change_column(pool).await?;
 
     let (user_id,) = sqlx::query_as::<_, (i64,)>("SELECT user_id FROM sessions LIMIT 1")
         .fetch_optional(pool)
@@ -136,6 +138,7 @@ pub async fn get_products(pool: State<'_, SqlitePool>) -> Result<Vec<Product>, S
             p.is_pinned,
             p.currency,
             p.image_url,
+            p.has_unseen_change,
             (
                 SELECT ph.price
                 FROM price_history ph
@@ -305,7 +308,9 @@ pub fn start_price_scheduler(app: AppHandle, state: RefreshState) {
 }
 
 fn run_price_check_cycle(app: &AppHandle, pool: &SqlitePool) -> (usize, usize) {
-    let rows: Vec<(i64, String, i64, String)> = tauri::async_runtime::block_on(async {
+    let mut rows: Vec<(i64, String, i64, String)> = tauri::async_runtime::block_on(async {
+        let _ = ensure_unseen_change_column(pool).await;
+
         let session = sqlx::query_as::<_, (i64,)>("SELECT user_id FROM sessions LIMIT 1")
             .fetch_optional(pool)
             .await
@@ -327,11 +332,12 @@ fn run_price_check_cycle(app: &AppHandle, pool: &SqlitePool) -> (usize, usize) {
         .await
         .unwrap_or_default()
     });
+    rows.sort_by(|a, b| b.3.cmp(&a.3));
 
     let total = rows.len();
     let mut updated = 0usize;
-    let mut wb_session = wildberries::WbSession::new(app);
-    let mut ozon_session = ozon::OzonSession::new(app);
+    let mut wb_session: Option<wildberries::WbSession> = None;
+    let mut ozon_session: Option<ozon::OzonSession> = None;
 
     for (index, (id, url, old_price, parser_type)) in rows.into_iter().enumerate() {
         if index > 0 {
@@ -339,8 +345,18 @@ fn run_price_check_cycle(app: &AppHandle, pool: &SqlitePool) -> (usize, usize) {
         }
 
         let parsed_res = match parser_type.as_str() {
-            "WILDBERRIES" => wb_session.fetch_product(&url),
-            "OZON" => ozon_session.fetch_product(&url),
+            "WILDBERRIES" => {
+                ozon_session.take();
+                wb_session
+                    .get_or_insert_with(|| wildberries::WbSession::new(app))
+                    .fetch_product(&url)
+            }
+            "OZON" => {
+                wb_session.take();
+                ozon_session
+                    .get_or_insert_with(|| ozon::OzonSession::new(app))
+                    .fetch_product(&url)
+            }
             _ => continue,
         };
 
@@ -350,6 +366,11 @@ fn run_price_check_cycle(app: &AppHandle, pool: &SqlitePool) -> (usize, usize) {
                     let upd = sqlx::query(
                         "UPDATE products
                          SET current_price = ?,
+                             image_url = COALESCE(image_url, ?),
+                             has_unseen_change = CASE
+                                 WHEN current_price != ? THEN 1
+                                 ELSE has_unseen_change
+                             END,
                              updated_at = CASE
                                  WHEN current_price != ? THEN datetime('now')
                                  ELSE updated_at
@@ -357,6 +378,8 @@ fn run_price_check_cycle(app: &AppHandle, pool: &SqlitePool) -> (usize, usize) {
                              last_checked_at = datetime('now')
                          WHERE id = ?",
                     )
+                    .bind(parsed.price)
+                    .bind(&parsed.image_url)
                     .bind(parsed.price)
                     .bind(parsed.price)
                     .bind(id)
@@ -583,6 +606,16 @@ pub async fn get_product_details(
 }
 
 #[tauri::command]
+pub async fn mark_product_seen(id: i64, pool: State<'_, SqlitePool>) -> Result<(), String> {
+    sqlx::query("UPDATE products SET has_unseen_change = 0 WHERE id = ?")
+        .bind(id)
+        .execute(pool.inner())
+        .await
+        .map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+#[tauri::command]
 pub async fn refresh_product(
     app: AppHandle,
     id: i64,
@@ -619,14 +652,18 @@ pub async fn refresh_product(
 
     sqlx::query(
         "UPDATE products
-         SET current_price = ?,
-             image_url = COALESCE(image_url, ?),
-             updated_at = CASE
-                 WHEN current_price != ? THEN datetime('now')
-                 ELSE updated_at
-             END,
-             last_checked_at = datetime('now')
-         WHERE id = ? AND user_id = ?",
+        SET current_price = ?,
+            image_url = COALESCE(image_url, ?),
+            has_unseen_change = CASE
+                WHEN current_price != ? THEN 1
+                ELSE has_unseen_change
+            END,
+            updated_at = CASE
+                WHEN current_price != ? THEN datetime('now')
+                ELSE updated_at
+            END,
+            last_checked_at = datetime('now')
+        WHERE id = ? AND user_id = ?",
     )
     .bind(parsed.price)
     .bind(&parsed.image_url)
@@ -726,6 +763,27 @@ async fn ensure_pinned_column(pool: &SqlitePool) -> Result<(), String> {
             .execute(pool)
             .await
             .map_err(|e| e.to_string())?;
+    }
+
+    Ok(())
+}
+
+async fn ensure_unseen_change_column(pool: &SqlitePool) -> Result<(), String> {
+    let has_col = sqlx::query_as::<_, (i64, String)>(
+        "SELECT cid, name FROM pragma_table_info('products') WHERE name = 'has_unseen_change'"
+    )
+    .fetch_optional(pool)
+    .await
+    .map_err(|e| e.to_string())?
+    .is_some();
+
+    if !has_col {
+        sqlx::query(
+            "ALTER TABLE products ADD COLUMN has_unseen_change INTEGER NOT NULL DEFAULT 0"
+        )
+        .execute(pool)
+        .await
+        .map_err(|e| e.to_string())?;
     }
 
     Ok(())
