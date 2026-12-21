@@ -419,16 +419,46 @@ impl OzonSession {
     pub fn new(app: &AppHandle) -> Self {
         Self {
             app: app.clone(),
-            label: format!(
-                "ozon-parser-{}",
-                OZON_WINDOW_COUNTER.fetch_add(1, Ordering::Relaxed)
-            ),
+            label: Self::next_label(),
             window: None,
             rx: None,
         }
     }
 
+    fn next_label() -> String {
+        format!(
+            "ozon-parser-{}",
+            OZON_WINDOW_COUNTER.fetch_add(1, Ordering::Relaxed)
+        )
+    }
+
+    fn reset_window(&mut self, clear_data: bool) {
+        if let Some(win) = self.window.take() {
+            if clear_data {
+                let _ = win.clear_all_browsing_data();
+            }
+            let _ = win.close();
+        }
+        self.rx = None;
+        self.label = Self::next_label();
+    }
+
     pub fn fetch_product(&mut self, url: &str) -> Result<ParsedProduct, String> {
+        match self.fetch_once(url, false) {
+            Ok(product) => Ok(product),
+            Err(err) if err.contains("заблокировал") || err.contains("антибот") => {
+                self.reset_window(true);
+                std::thread::sleep(Duration::from_millis(800));
+
+                let res = self.fetch_once(url, true);
+                self.reset_window(false);
+                res
+            }
+            Err(err) => Err(err),
+        }
+    }
+
+    fn fetch_once(&mut self, url: &str, incognito: bool) -> Result<ParsedProduct, String> {
         let target_url = normalize_ozon_url(url)?;
 
         if let (Some(win), Some(rx)) = (&self.window, &self.rx) {
@@ -443,6 +473,7 @@ impl OzonSession {
             let win =
                 WebviewWindowBuilder::new(&self.app, &self.label, WebviewUrl::External(target_url))
                     .visible(false)
+                    .incognito(incognito)
                     .inner_size(960.0, 640.0)
                     .initialization_script(OZON_INIT_SCRIPT)
                     .on_navigation(move |nav_url| {
