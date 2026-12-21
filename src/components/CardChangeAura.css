@@ -228,3 +228,11 @@
     display: none;
   }
 } 
+
+.fe-glow,
+.fe-glow-matte {
+  border-radius: 12px;
+}
+.fe-glow {
+  clip-path: inset(0 round 12px);
+}
