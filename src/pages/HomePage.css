@@ -4519,7 +4519,6 @@
   height: 130px;
   border-radius: 10px;
   overflow: hidden;
-  border: 1px solid var(--glass-border);
   background: var(--glass-bg);
 }
 
