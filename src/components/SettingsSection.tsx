@@ -3,6 +3,7 @@ import type { FormEvent } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { getName, getTauriVersion, getVersion } from "@tauri-apps/api/app";
 import { useAuth } from "../context/AuthContext";
+import { TITLEBAR_CHANGE_EVENT, type TitlebarStyle, } from "../components/TitleBar";
 
 type ThemeMode = "dark" | "light";
 type SettingsCategory = "account" | "personalization" | "extras" | "about";
@@ -69,9 +70,18 @@ export default function SettingsSection({
   const [savingUsername, setSavingUsername] = useState(false);
   const [usernameError, setUsernameError] = useState("");
   const [successToast, setSuccessToast] = useState<SuccessToast | null>(null);
+  const [titlebarStyle, setTitlebarStyle] = useState<TitlebarStyle>(() =>
+    localStorage.getItem("fe-titlebar") === "classic" ? "classic" : "island"
+  );
 
   const MAX_PRODUCTS = 30;
 
+  function handleChangeTitlebar(next: TitlebarStyle) {
+    setTitlebarStyle(next);
+    localStorage.setItem("fe-titlebar", next);
+    document.documentElement.dataset.titlebar = next;
+    window.dispatchEvent(new CustomEvent(TITLEBAR_CHANGE_EVENT, { detail: next }));
+  }
 
   useEffect(() => {
     Promise.all([getName(), getVersion(), getTauriVersion()])
@@ -724,6 +734,40 @@ export default function SettingsSection({
                         strokeLinecap="round"
                       />
                     </svg>
+                  </button>
+                </div>
+              </div>
+
+              <div className="fe-setting-row">
+                <div className="fe-setting-info">
+                  <span className="fe-setting-title">Верхняя панель</span>
+                  <span className="fe-setting-desc">
+                    Тонкий бар с островком или классический широкий TitleBar
+                  </span>
+                </div>
+
+                <div
+                  className="fe-text-segmented"
+                  role="group"
+                  aria-label="Стиль верхней панели"
+                >
+                  <button
+                    type="button"
+                    className={`fe-text-seg-btn ${
+                      titlebarStyle === "island" ? "is-active" : ""
+                    }`}
+                    onClick={() => handleChangeTitlebar("island")}
+                  >
+                    Островок
+                  </button>
+                  <button
+                    type="button"
+                    className={`fe-text-seg-btn ${
+                      titlebarStyle === "classic" ? "is-active" : ""
+                    }`}
+                    onClick={() => handleChangeTitlebar("classic")}
+                  >
+                    Классика
                   </button>
                 </div>
               </div>
