@@ -4149,7 +4149,7 @@
   place-items: center;
   box-sizing: border-box;
   border-radius: 999px;
-  color: var(--white);
+  color: var(--red);
 }
 
 .fe-release-avatar svg {
@@ -4186,9 +4186,9 @@
   font-weight: 800;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--bg);
-  background: var(--white);
-  box-shadow: 0 0 14px rgba(255, 255, 255, 0.28);
+  color: #ffffff;
+  background: var(--red);
+  box-shadow: 0 0 14px rgba(238, 22, 22, 0.28);
 }
 
 .fe-release-tag {
@@ -5304,4 +5304,47 @@
   :root[data-titlebar="classic"] .fe-main-col {
     padding: 16px 16px 24px;
   }
+}
+.fe-release-teaser {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.fe-release-teaser-ghost {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  height: 40px;
+  overflow: hidden;
+  opacity: 0.3;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(to bottom, #000, transparent);
+  mask-image: linear-gradient(to bottom, #000, transparent);
+}
+
+.fe-release-teaser-ghost .fe-sk-line,
+.fe-release-teaser-ghost .fe-sk-line::after {
+  animation: none;
+}
+
+.fe-release-teaser-link {
+  padding: 4px 8px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  opacity: 0.5;
+  cursor: pointer;
+  transition: opacity 0.15s ease;
+}
+
+.fe-release-teaser-link:hover,
+.fe-release-teaser-link:focus-visible {
+  opacity: 0.9;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
