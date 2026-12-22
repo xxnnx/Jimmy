@@ -612,76 +612,86 @@ function openAddModal() {
         <nav className="fe-sidebar-nav">
           <button
             type="button"
-            className={`fe-nav-item ${activeTab === "news" ? "is-active" : ""}`}
-            onClick={() => setActiveTab("news")}
-            title="Новости и обновления"
-            aria-label="Новости и обновления"
-          >
-            <svg viewBox="0 0 16 16" className="fe-nav-icon" fill="none" aria-hidden="true">
-              <path
-                d="M3 3.5h8.5a1 1 0 0 1 1 1v7a1.5 1.5 0 0 1-1.5 1.5h-7A1.5 1.5 0 0 1 2.5 11.5v-7a1 1 0 0 1 .5-.5Zm9.5 2.5h1a1 1 0 0 1 1 1v4a2 2 0 0 1-2 2M5 6.5h5M5 9h3.5"
-                stroke="currentColor"
-                strokeWidth="1.35"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-          </button>
-          <button
-            type="button"
-            className={`fe-nav-item ${activeTab === "overview" ? "is-active" : ""}`}
+            className={`fe-nav-item ${ activeTab === "overview" ? "is-active" : "" }`}
             onClick={() => setActiveTab("overview")}
             title="Главная"
             aria-label="Главная"
           >
             <svg
-              viewBox="0 0 16 16"
+              viewBox="0 0 20 20"
               className="fe-nav-icon"
               fill="none"
               aria-hidden="true"
             >
               <path
-                d="M2.5 7.5 8 3l5.5 4.5V13a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1V7.5Z"
+                d="M3.5 8.8 10 3.5l6.5 5.3v6.7a1.5 1.5 0 0 1-1.5 1.5H5a1.5 1.5 0 0 1-1.5-1.5V8.8Z"
                 stroke="currentColor"
-                strokeWidth="1.4"
+                strokeWidth="1.55"
+                strokeLinejoin="round"
+              />
+              <path
+                d="M8 17v-4.5a1.5 1.5 0 0 1 1.5-1.5h1A1.5 1.5 0 0 1 12 12.5V17"
+                stroke="currentColor"
+                strokeWidth="1.55"
+                strokeLinecap="round"
+              />
+            </svg>
+          </button>
+
+          <button
+            type="button"
+            className={`fe-nav-item ${activeTab === "news" ? "is-active" : ""}`}
+            onClick={() => setActiveTab("news")}
+            title="Новости и обновления"
+            aria-label="Новости и обновления"
+          >
+            <svg
+              viewBox="0 0 20 20"
+              className="fe-nav-icon"
+              fill="none"
+              aria-hidden="true"
+            >
+              <path
+                d="M10 5.5c-1.8-1.3-4.2-1.7-6.5-1.2v10.2c2.3-.5 4.7-.1 6.5 1.2m0-10.2c1.8-1.3 4.2-1.7 6.5-1.2v10.2c-2.3-.5-4.7-.1-6.5 1.2m0-10.2v10.2"
+                stroke="currentColor"
+                strokeWidth="1.55"
+                strokeLinecap="round"
                 strokeLinejoin="round"
               />
             </svg>
           </button>
         </nav>
 
-        <div className="fe-sidebar-actions">
-            <button
-            type="button"
-            className={`fe-nav-item fe-settings-nav-btn ${
-              activeTab === "settings" ? "is-active" : ""
-            }`}
-            onClick={() => setActiveTab("settings")}
-            title="Настройки"
-            aria-label="Настройки"
+        <button
+          type="button"
+          className={`fe-nav-item fe-settings-nav-btn ${
+            activeTab === "settings" ? "is-active" : ""
+          }`}
+          onClick={() => setActiveTab("settings")}
+          title="Настройки"
+          aria-label="Настройки"
+        >
+          <svg
+            viewBox="0 0 20 20"
+            className="fe-nav-icon"
+            fill="none"
+            aria-hidden="true"
           >
-            <svg
-              viewBox="0 0 16 16"
-              className="fe-nav-icon"
-              fill="none"
-              aria-hidden="true"
-            >
-              <path
-                d="M6.6 2.2h2.8l.4 1.5c.4.14.78.36 1.12.64l1.48-.44 1.4 2.42-1.08 1.06c.05.41.05.83 0 1.24l1.08 1.06-1.4 2.42-1.48-.44c-.34.28-.72.5-1.12.64l-.4 1.5H6.6l-.4-1.5a4.6 4.6 0 0 1-1.12-.64l-1.48.44-1.4-2.42 1.08-1.06a4.7 4.7 0 0 1 0-1.24L2.2 6.32 3.6 3.9l1.48.44c.34-.28.72-.5 1.12-.64l.4-1.5Z"
-                stroke="currentColor"
-                strokeWidth="1.25"
-                strokeLinejoin="round"
-              />
-              <circle
-                cx="8"
-                cy="8"
-                r="1.9"
-                stroke="currentColor"
-                strokeWidth="1.25"
-              />
-            </svg>
-          </button>
-        </div>
+            <path
+              d="M8.5 2.7h3l.5 1.9c.5.18.96.45 1.38.8l1.82-.55 1.5 2.6-1.32 1.3c.06.48.06.98 0 1.46l1.32 1.3-1.5 2.6-1.82-.55c-.42.35-.88.62-1.38.8l-.5 1.9h-3l-.5-1.9a5.4 5.4 0 0 1-1.38-.8l-1.82.55-1.5-2.6 1.32-1.3a5.6 5.6 0 0 1 0-1.46L3.3 7.45l1.5-2.6 1.82.55c.42-.35.88-.62 1.38-.8l.5-1.9Z"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinejoin="round"
+            />
+            <circle
+              cx="10"
+              cy="10"
+              r="2.4"
+              stroke="currentColor"
+              strokeWidth="1.5"
+            />
+          </svg>
+        </button>
       </aside>
 
       <div className="fe-main-col">
@@ -1116,6 +1126,22 @@ function openAddModal() {
           <div className="fe-modal-card" onClick={(e) => e.stopPropagation()}>
             <div className="fe-modal-top">
               <h3 id="fe-modal-title">Добавить товар</h3>
+                <div className="fe-warn">
+                  <button
+                    type="button"
+                    className="fe-warn-icon"
+                    aria-label="Предупреждение"
+                    aria-describedby="fe-warn-text"
+                  >
+                    !
+                  </button>
+
+                  <div className="fe-warn-pop" id="fe-warn-text" role="tooltip">
+                    <strong>Добавляйте товары аккуратно</strong>
+                    <p>Если добавлять слишком часто, магазин может принять это за действия бота и заблокировать доступ.</p>
+                    <p>С включённым VPN или WARP выше риск блокировки и антибот-капчи. <b>Особенно с WARP!</b></p>
+                  </div>
+                </div>
               <button
                 type="button"
                 className="fe-modal-close"

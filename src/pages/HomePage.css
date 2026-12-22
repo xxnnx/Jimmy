@@ -127,7 +127,7 @@
   flex-direction: column;
   align-items: center;
   background: var(--glass-bg);
-  border-right: 1px solid var(--glass-border);
+  /* border-right: 1px solid var(--glass-border); */
 }
 
 .fe-sidebar-actions {
