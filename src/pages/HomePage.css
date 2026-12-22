@@ -4764,3 +4764,319 @@
   width: 100%;
   height: 100%;
 }
+.fe-url-input-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 7px 5px 13px;
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  border-radius: 10px;
+  transition: border-color 0.18s ease;
+}
+
+.fe-url-input-wrap:focus-within {
+  border-color: var(--red);
+}
+
+.fe-modal-form .fe-url-input-wrap input {
+  flex: 1;
+  min-width: 0;
+  padding: 5px 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+}
+
+@keyframes feTagPop {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.fe-url-store-tag {
+  flex-shrink: 0;
+  padding: 4px 9px;
+  border-radius: 7px;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: #ffffff;
+  animation: feTagPop 0.16s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.fe-url-store-tag.is-wb {
+  background: linear-gradient(135deg, #cb11ab 0%, #6f119a 100%);
+}
+
+.fe-url-store-tag.is-ozon {
+  background: #005bff;
+}
+
+.fe-url-store-tag.is-letu {
+  background: #27272a;
+}
+
+.fe-modal-stores {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.fe-modal-stores-label {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.fe-modal-stores {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.fe-modal-stores-banners {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.fe-promo {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  aspect-ratio: 4 / 5;
+  min-width: 0;
+  padding: 12px;
+  border: 0;
+  border-radius: 16px;
+  clip-path: inset(0 round 16px);
+  font: inherit;
+  text-align: left;
+  color: #fff;
+  cursor: pointer;
+  transition: transform 0.25s ease;
+}
+
+.fe-promo:hover,
+.fe-promo:focus-visible {
+  transform: translateY(-2px);
+}
+
+.fe-promo:focus-visible,
+.fe-promo.is-matched {
+  box-shadow: inset 0 0 0 2px #c4b5fd;
+}
+
+.fe-promo-brand {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 10px;
+  opacity: 0.7;
+}
+
+.fe-promo-title-window {
+  margin-top: 0px;
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+
+.fe-promo-link {
+  margin-top: auto;
+  font-size: 10px;
+  opacity: 0.75;
+}
+
+.fe-promo-art {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.fe-promo-art::before,
+.fe-promo-art::after {
+  content: "";
+  position: absolute;
+}
+
+.fe-promo.is-wb {
+  background: radial-gradient(120% 90% at 100% 100%, #3b2178, #170d35 70%);
+}
+
+.is-wb .fe-promo-art::before {
+  right: -2px;
+  top: 58%;
+  width: 55%;
+  height: 40%;
+  border-top: 2px solid #8b6cf0;
+  border-left: 2px solid #8b6cf0;
+  border-top-left-radius: 14px;
+}
+
+.is-wb .fe-promo-art::after {
+  right: calc(55% - 7px);
+  top: calc(98% - 14px);
+  width: 8px;
+  height: 8px;
+  border: 2px solid #8b6cf0;
+  border-radius: 50%;
+  background: #fff;
+}
+
+.fe-promo.is-ozon {
+  background: linear-gradient(145deg, #a48be8, #7656d6 55%, #4f2fb8);
+}
+
+.is-ozon .fe-promo-art::before,
+.is-ozon .fe-promo-art::after {
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: linear-gradient(160deg, rgb(255 255 255 / 0.35), rgb(255 255 255 / 0.04));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.45);
+  animation: fe-float 6s ease-in-out infinite alternate;
+}
+
+.is-ozon .fe-promo-art::before {
+  width: 90%;
+  right: -28%;
+  bottom: -22%;
+}
+
+.is-ozon .fe-promo-art::after {
+  width: 45%;
+  right: 34%;
+  bottom: 14%;
+  animation-delay: -3s;
+}
+
+.fe-promo:not(.is-wb):not(.is-ozon) {
+  background: linear-gradient(160deg, #1d1145, #2c1766);
+}
+
+.fe-promo:not(.is-wb):not(.is-ozon) .fe-promo-art::before {
+  width: 130%;
+  aspect-ratio: 1;
+  right: -55%;
+  bottom: -40%;
+  border-radius: 50%;
+  background: repeating-radial-gradient(circle, transparent 0 13px, rgb(150 120 255 / 0.35) 14px 15px);
+  -webkit-mask-image: radial-gradient(circle, #000 25%, transparent 70%);
+  mask-image: radial-gradient(circle, #000 25%, transparent 70%);
+}
+
+.fe-promo:not(.is-wb):not(.is-ozon) .fe-promo-art::after {
+  right: 9%;
+  bottom: 11%;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #b9a6ff;
+  box-shadow: 0 0 14px 4px rgb(150 120 255 / 0.6);
+}
+
+@keyframes fe-float {
+  to { transform: translateY(-6px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fe-promo-art::before,
+  .fe-promo-art::after { animation: none !important; }
+}
+
+/* ---------- компактный размер ---------- */
+.fe-modal-stores-banners {
+  grid-template-columns: repeat(auto-fill, minmax(68px, 1fr));
+  gap: 8px;
+}
+
+.fe-promo {
+  padding: 6px;
+  border-radius: 10px;
+  clip-path: inset(0 round 10px);
+  align-items: center;
+  justify-content: center;
+}
+
+/* на маленькой карточке оставляем только крупную надпись */
+.fe-promo-brand,
+.fe-promo-link {
+  display: none;
+}
+
+.fe-promo-title {
+  margin: 0;
+  font-size: 17px;
+}
+
+.fe-promo .fe-promo-art::after {
+  scale: 0.6;
+}
+
+.fe-promo:not(.is-wb):not(.is-ozon) .fe-promo-art::before {
+  background: repeating-radial-gradient(circle, transparent 0 7px, rgb(150 120 255 / 0.35) 8px 9px);
+}
+
+.fe-promo.is-wb {
+  color: #fff;
+  background: radial-gradient(130% 75% at 50% 105%, #d04a62 0%, #8a2234 40%, #260910 100%);
+}
+
+.is-wb .fe-promo-art::before {
+  border-color: rgb(255 255 255 / 0.7);
+}
+
+.is-wb .fe-promo-art::after {
+  border-color: #e8394a;
+  background: #fff;
+}
+
+.fe-promo.is-ozon {
+  color: #0b0b0d;
+  background: #f5f5f7;
+}
+
+.is-ozon .fe-promo-art::before,
+.is-ozon .fe-promo-art::after {
+  background: linear-gradient(160deg, rgb(232 57 74 / 0.9), rgb(232 57 74 / 0.25));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5);
+}
+
+.is-ozon .fe-promo-art::before { right: -40%; bottom: -40%; }
+.is-ozon .fe-promo-art::after  { display: none; }
+
+.fe-promo:not(.is-wb):not(.is-ozon) {
+  color: #fff;
+  background: #101012;
+}
+
+.fe-promo:not(.is-wb):not(.is-ozon) .fe-promo-art::before {
+  background: repeating-radial-gradient(circle, transparent 0 7px, rgb(232 57 74 / 0.6) 8px 9px);
+}
+
+.fe-promo:not(.is-wb):not(.is-ozon) .fe-promo-art::after {
+  background: #e8394a;
+  box-shadow: 0 0 12px 4px rgb(232 57 74 / 0.55);
+}
+
+.fe-promo:focus-visible,
+.fe-promo.is-matched {
+  box-shadow: inset 0 0 0 2px #fff;
+}
+
+.fe-promo.is-ozon:focus-visible,
+.fe-promo.is-ozon.is-matched {
+  box-shadow: inset 0 0 0 2px #e8394a;
+}

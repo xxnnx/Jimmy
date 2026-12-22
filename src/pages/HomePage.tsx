@@ -39,6 +39,51 @@ type Product = {
   has_unseen_change: boolean;
 };
 
+type DetectedStore = {
+  code: string;
+  parserType: string;
+  variant: "wb" | "ozon" | "letu";
+};
+
+function getStoreVariant(parserType: string, storeName: string) {
+  const p = parserType.toUpperCase();
+  const n = storeName.toLowerCase();
+  if (p === "WILDBERRIES" || n.includes("wildberries") || n === "wb") {
+    return "wb";
+  }
+  if (p === "OZON" || n.includes("ozon")) {
+    return "ozon";
+  }
+  if (p === "LETOILE" || n.includes("лэтуаль") || n.includes("л'этуаль") || n.includes("letu")) {
+    return "letu";
+  }
+  return "default";
+}
+
+function detectStoreFromUrl(rawUrl: string): DetectedStore | null {
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return null;
+
+  try {
+    const normalized = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+    const host = new URL(normalized).hostname.toLowerCase();
+
+    if (host === "wildberries.ru" || host.endsWith(".wildberries.ru")) {
+      return { code: "WB", parserType: "WILDBERRIES", variant: "wb" };
+    }
+    if (host === "ozon.ru" || host.endsWith(".ozon.ru")) {
+      return { code: "OZON", parserType: "OZON", variant: "ozon" };
+    }
+    if (host === "letu.ru" || host.endsWith(".letu.ru")) {
+      return { code: "Л’ЭТУАЛЬ", parserType: "LETOILE", variant: "letu" };
+    }
+  } catch {
+    return null;
+  }
+
+  return null;
+}
+
 type NavTab = "news" | "overview" | "settings";
 type ThemeMode = "dark" | "light";
 
@@ -245,7 +290,7 @@ export default function HomePage() {
  const [theme, setTheme] = useState<ThemeMode>(() =>
     localStorage.getItem("fe-theme") === "light" ? "light" : "dark"
   );
-  const [, setStores] = useState<Store[]>([]);
+  const [stores, setStores] = useState<Store[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [productUrl, setProductUrl] = useState("");
@@ -263,6 +308,8 @@ export default function HomePage() {
   const [openMenuId, setOpenMenuId] = useState<number | null>(null);
 
   const [brokenImages, setBrokenImages] = useState<Record<number, boolean>>({});
+
+  const detectedStore = detectStoreFromUrl(productUrl);
 
   const MAX_PRODUCTS = 30;
 
@@ -1080,13 +1127,56 @@ function openAddModal() {
             </div>
 
             <form className="fe-modal-form" onSubmit={handleAddProduct}>
-              <input
-                type="url"
-                placeholder="Вставь ссылку на товар..."
-                value={productUrl}
-                onChange={(e) => setProductUrl(e.target.value)}
-                autoFocus
-              />
+              <div className="fe-url-input-wrap">
+                <input
+                  type="url"
+                  placeholder="Вставь ссылку на товар..."
+                  value={productUrl}
+                  onChange={(e) => setProductUrl(e.target.value)}
+                  autoFocus
+                />
+
+                {detectedStore && (
+                  <span
+                    className={`fe-url-store-tag is-${detectedStore.variant}`}
+                  >
+                    {detectedStore.code}
+                  </span>
+                )}
+              </div>
+                  <div className="fe-modal-stores-list">
+                    {stores.length > 0 && (
+                      <div className="fe-modal-stores">
+                        <span className="fe-modal-stores-label">
+                          Поддерживаемые магазины
+                        </span>
+                        <div className="fe-modal-stores-banners">
+                          {stores.map((store) => {
+                            const variant = getStoreVariant(
+                              store.parser_type,
+                              store.name
+                            );
+                            const isMatched =
+                              detectedStore?.parserType === store.parser_type;
+
+                            return (
+                              <button
+                                type="button"
+                                key={store.id}
+                                className={`fe-promo is-${variant} ${isMatched ? "is-matched" : ""}`}
+                              >
+                                <span className="fe-promo-art" aria-hidden="true" />
+                                <span className="fe-promo-brand">{store.name}</span>
+                                <span className="fe-promo-title-window ">
+                                  {{ wb: "WB", ozon: "OZON", letu: "LETU" }[variant as string] ?? store.name}
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+                  </div>
 
               {error && <p className="fe-home-error">{error}</p>}
 
