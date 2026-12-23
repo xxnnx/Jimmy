@@ -389,8 +389,8 @@ useEffect(() => {
       const updated = await onRefreshProduct(details.id);
       setRefreshStatusText(
         updated.current_price !== prevPrice
-          ? "Цена обновилась"
-          : "Цена не изменилась"
+          ? "Обновлена"
+          : "Без изменений"
       );
     } catch (err) {
       setRefreshError(String(err));
@@ -728,7 +728,7 @@ useEffect(() => {
                   className="fe-modal-cancel"
                   onClick={() => onOpenExternal(details.url)}
                 >
-                  Открыть в магазине ↗
+                  В магазин ↗
                 </button>
                 <button
                   type="button"
