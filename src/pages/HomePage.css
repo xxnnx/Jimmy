@@ -5483,3 +5483,138 @@
   opacity: 0.55;
   cursor: wait;
 }
+/* === Узкий слайдер справа без блюра и с кликабельными карточками слева === */
+@keyframes feDrawerSlideIn {
+  from {
+    opacity: 0.6;
+    transform: translateX(104%);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes feDrawerSlideOut {
+  from {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  to {
+    opacity: 0.6;
+    transform: translateX(104%);
+  }
+}
+
+.fe-modal-backdrop.fe-details-backdrop {
+  display: block;
+  padding: 0;
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  pointer-events: none;
+  animation: none;
+}
+
+.fe-modal-backdrop.fe-details-backdrop.is-closing {
+  animation: none;
+}
+
+.fe-modal-card.fe-details-modal.fe-details-drawer {
+  position: fixed;
+  top: 8px;
+  right: 8px;
+  bottom: 8px;
+  z-index: 55;
+  width: min(500px, calc(100vw - 78px));
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border-radius: 18px;
+  border: 1px solid var(--glass-border);
+  background: var(--modal-bg);
+  box-shadow: -14px 0 40px rgba(0, 0, 0, 0.38);
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  animation: feDrawerSlideIn 0.25s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.fe-modal-card.fe-details-modal.fe-details-drawer.is-closing {
+  pointer-events: none;
+  animation: feDrawerSlideOut 0.22s cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
+.fe-details-drawer .fe-details-top {
+  padding: 34px 18px 12px;
+}
+
+:root[data-titlebar="classic"] .fe-modal-card.fe-details-modal.fe-details-drawer {
+  top: 36px;
+}
+
+:root[data-titlebar="classic"] .fe-details-drawer .fe-details-top {
+  padding: 14px 18px 12px;
+}
+
+/* Подгоняем элементы внутри узкого 500px слайдера */
+.fe-details-drawer .fe-details-scroll {
+  padding: 14px 18px 16px;
+}
+
+.fe-details-drawer .fe-details-footer-sticky {
+  padding: 12px 18px 14px;
+}
+
+.fe-details-drawer .fe-details-overview {
+  gap: 16px;
+}
+
+.fe-details-drawer .fe-details-img-wrap {
+  width: 126px;
+  height: 168px;
+}
+
+.fe-details-drawer .fe-details-title {
+  font-size: 15.5px;
+}
+
+.fe-details-drawer .fe-details-current-price {
+  font-size: 24px;
+}
+
+.fe-details-drawer .fe-target-price-val,
+.fe-details-drawer .fe-target-big-input {
+  font-size: 22px;
+}
+
+.fe-details-drawer .fe-details-prices-row {
+  gap: 12px;
+}
+
+.fe-details-drawer .fe-details-prices-row .fe-target-box {
+  min-height: 98px;
+}
+
+.fe-details-drawer .fe-widget-square {
+  width: 162px;
+  height: 156px;
+}
+
+.fe-details-drawer .fe-widgets-stage.has-history .fe-widget-square,
+.fe-details-drawer .fe-widgets-stage.has-chart .fe-widget-square {
+  width: 136px;
+  min-height: 180px;
+}
+
+/* Подсветка активной карточки слева, которая сейчас открыта в слайдере */
+.fe-product-card.is-detail-active {
+  box-shadow: inset 0 0 0 1.5px var(--red);
+}
+
+@media (max-width: 720px) {
+  .fe-modal-card.fe-details-modal.fe-details-drawer {
+    width: calc(100vw - 16px);
+  }
+}
