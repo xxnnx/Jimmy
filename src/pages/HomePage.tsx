@@ -374,12 +374,14 @@ export default function HomePage() {
   }, [confirmDeleteId]);
 
   async function openProductDetails(id: number) {
+    if (detailsOpen && selectedDetails?.id === id) return;
+
     setProducts((prev) => prev.map((p) => (p.id === id ? { ...p, has_unseen_change: false } : p)));
     invoke("mark_product_seen", { id }).catch(console.error);
     setDetailsOpen(true);
     setDetailsLoading(true);
     setDetailsError("");
-    setSelectedDetails(null);
+    // setSelectedDetails(null);
     try {
       const data = await invoke<ProductDetails>("get_product_details", { id });
       setSelectedDetails(data);
@@ -594,6 +596,9 @@ function openAddModal() {
   }
 
   async function handleDeleteProduct(id: number) {
+    if (detailsOpen && selectedDetails?.id === id) {
+      closeProductDetails();
+    }
     setError("");
     try {
       setDeletingId(id);
@@ -908,6 +913,7 @@ function openAddModal() {
                     const avatarLetter = seller.trim().slice(0, 1).toUpperCase() || "?";
                     const isMenuOpen = openMenuId === product.id;
                     const isConfirmingDelete = confirmDeleteId === product.id;
+                    const isDetailActive = detailsOpen && selectedDetails?.id === product.id;
 
                     return (
                       <article
@@ -915,7 +921,9 @@ function openAddModal() {
                           product.is_pinned ? "is-pinned" : ""
                         } ${product.has_unseen_change ? "has-change" : ""} ${
                           isMenuOpen ? "is-menu-open" : ""
-                        } ${isConfirmingDelete ? "is-confirming" : ""}`}
+                        } ${isConfirmingDelete ? "is-confirming" : ""} ${
+                          isDetailActive ? "is-detail-active" : ""
+                        }`}
                         key={product.id}
                       >
                         {isConfirmingDelete ? (

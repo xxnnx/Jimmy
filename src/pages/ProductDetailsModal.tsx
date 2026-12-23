@@ -287,6 +287,8 @@ export default function ProductDetailsModal({
   const [refreshing, setRefreshing] = useState(false);
   const [refreshStatusText, setRefreshStatusText] = useState("");
   const [refreshError, setRefreshError] = useState("");
+  // состояние drawer
+  const [isClosing, setIsClosing] = useState(false);
 
   useEffect(() => {
     if (details?.target_price != null) {
@@ -300,8 +302,26 @@ export default function ProductDetailsModal({
   }, [details?.id, details?.target_price]);
 
   useEffect(() => {
+    function onMouseDown(e: MouseEvent) {
+      if (e.button !== 0) return;
+      const target = e.target as HTMLElement | null;
+      if (!target) return;
+
+      if (
+        target.closest(".fe-details-drawer, .fe-product-card, .titlebar, .fe-toast, .fe-update-toast")
+      ) { return; }
+
+      requestClose();
+    }
+
+    window.addEventListener("mousedown", onMouseDown);
+    return () => window.removeEventListener("mousedown", onMouseDown);
+  }, [isClosing]);
+
+  useEffect(() => {
     setIsHistoryOpen(false);
     setRefreshing(false);
+    setIsClosing(false);
     setRefreshStatusText("");
     setRefreshError("");
   }, [details?.id]);
@@ -309,9 +329,7 @@ export default function ProductDetailsModal({
 useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
       if (e.key !== "Escape") return;
-      if (!refreshing) {
-        onClose();
-      }
+      requestClose();
     }
 
     window.addEventListener("keydown", onKeyDown);
@@ -325,6 +343,11 @@ useEffect(() => {
     );
     setTargetError("");
     setIsEditingTarget(true);
+  }
+    function requestClose() {
+    if (isClosing) return;
+    setIsClosing(true);
+    window.setTimeout(() => { onClose(); }, 220);
   }
 
   async function handleTargetSubmit(e: FormEvent<HTMLFormElement>) {
@@ -391,14 +414,17 @@ useEffect(() => {
 
   return (
     <div
-      className="fe-modal-backdrop"
-      onClick={onClose}
+      className={`fe-modal-backdrop fe-details-backdrop ${
+        isClosing ? "is-closing" : ""
+      }`}
       role="dialog"
       aria-modal="true"
       aria-labelledby="fe-details-title"
     >
       <div
-        className="fe-modal-card fe-details-modal"
+        className={`fe-modal-card fe-details-modal fe-details-drawer ${
+          isClosing ? "is-closing" : ""
+        }`}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="fe-modal-top fe-details-top">
