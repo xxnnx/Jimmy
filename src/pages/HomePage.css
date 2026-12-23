@@ -5352,3 +5352,134 @@
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+
+/* Экран подтверждения удаления с зажатием на 1.5 сек */
+.fe-product-card.is-confirming,
+.fe-product-card.is-confirming:hover {
+  background: var(--chip-bg);
+}
+
+.fe-card-confirm {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 40px;
+  animation: feHomeIn 0.18s ease both;
+}
+
+.fe-card-confirm-text {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin: auto 10;
+  margin-left: 5px;
+}
+
+.fe-card-confirm-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--white);
+}
+
+.fe-card-confirm-sub {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.fe-card-confirm-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.fe-hold-delete-btn {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 34px;
+  padding: 0 12px;
+  overflow: hidden;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #ffffff;
+  background: rgba(225, 29, 72, 0.16);
+  border: 1px solid rgba(225, 29, 72, 0.48);
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+  transition: border-color 0.15s ease, transform 0.12s ease;
+}
+
+.fe-home[data-theme="light"] .fe-hold-delete-btn {
+  color: #be123c;
+  background: rgba(225, 29, 72, 0.1);
+}
+
+.fe-home[data-theme="light"] .fe-hold-delete-btn.is-holding {
+  color: #ffffff;
+}
+
+.fe-hold-delete-btn:hover:not(:disabled) {
+  border-color: var(--red);
+}
+
+.fe-hold-delete-btn.is-holding {
+  transform: scale(0.985);
+}
+
+.fe-hold-delete-fill {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: var(--red);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 0.18s ease-out;
+  pointer-events: none;
+}
+
+.fe-hold-delete-btn.is-holding .fe-hold-delete-fill {
+  transform: scaleX(1);
+  transition: transform 1s linear;
+}
+
+.fe-hold-delete-label {
+  position: relative;
+  z-index: 1;
+  white-space: nowrap;
+}
+
+.fe-confirm-cancel-btn {
+  flex-shrink: 0;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--muted);
+  background: var(--hover-bg);
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.fe-confirm-cancel-btn:hover:not(:disabled) {
+  color: var(--white);
+  background: var(--active-bg);
+  border-color: var(--btn-hover-border);
+}
+
+.fe-hold-delete-btn:disabled,
+.fe-confirm-cancel-btn:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
