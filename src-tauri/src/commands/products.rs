@@ -110,6 +110,7 @@ pub struct Product {
     pub target_price: Option<i64>,
     pub currency: String,
     pub previous_price: Option<i64>,
+    pub initial_price: Option<i64>,
     pub is_pinned: bool,
     pub image_url: Option<String>,
     pub has_unseen_change: bool,
@@ -145,7 +146,14 @@ pub async fn get_products(pool: State<'_, SqlitePool>) -> Result<Vec<Product>, S
                 WHERE ph.product_id = p.id
                 ORDER BY ph.recorded_at DESC, ph.id DESC
                 LIMIT 1 OFFSET 1
-            ) AS previous_price
+            ) AS previous_price,
+            (
+                SELECT ph.price
+                FROM price_history ph
+                WHERE ph.product_id = p.id
+                ORDER BY ph.recorded_at ASC, ph.id ASC
+                LIMIT 1
+            ) AS initial_price
         FROM products p
         JOIN stores s ON s.id = p.store_id
         WHERE p.user_id = ?
