@@ -33,6 +33,7 @@ type Product = {
   current_price: number;
   target_price: number | null;
   previous_price: number | null;
+  initial_price: number | null;
   currency: string;
   is_pinned: boolean;
   image_url: string | null;
@@ -44,6 +45,9 @@ type DetectedStore = {
   parserType: string;
   variant: "wb" | "ozon" | "letu";
 };
+
+type NavTab = "news" | "overview" | "settings";
+type ThemeMode = "dark" | "light";
 
 function getStoreVariant(parserType: string, storeName: string) {
   const p = parserType.toUpperCase();
@@ -83,9 +87,6 @@ function detectStoreFromUrl(rawUrl: string): DetectedStore | null {
 
   return null;
 }
-
-type NavTab = "news" | "overview" | "settings";
-type ThemeMode = "dark" | "light";
 
 function EyeLogo({ pupilOffset }: { pupilOffset: { x: number; y: number } }) {
   return (
@@ -287,9 +288,8 @@ export default function HomePage() {
 
   const [activeTab, setActiveTab] = useState<NavTab>("overview");
 
- const [theme, setTheme] = useState<ThemeMode>(() =>
-    localStorage.getItem("fe-theme") === "light" ? "light" : "dark"
-  );
+  const [theme, setTheme] = useState<ThemeMode>(() => localStorage.getItem("fe-theme") === "light" ? "light" : "dark");
+
   const [stores, setStores] = useState<Store[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -511,9 +511,10 @@ function openAddModal() {
     setIsModalOpen(false);
   }
 
-  function getDiscountPercent(current: number | null, previous: number | null): number | null {
-    if (current == null || previous == null || previous <= 0 || previous <= current) { return null; }
-    return Math.round((1 - current / previous) * 100);
+  function getDiscountPercent(current: number | null, base: number | null): { kind: "down" | "up"; percent: number } | null {
+    if (current == null || base == null || base <= 0 || current === base) { return null; }
+    const percent = Math.max(1, Math.round((Math.abs(current - base) / base) * 100));
+    return {kind: current < base ? "down" : "up", percent}
   }
 
   async function handleAddProduct(e: FormEvent<HTMLFormElement>) {
@@ -858,9 +859,10 @@ function openAddModal() {
                       product.name,
                       product.store_name
                     );
-                    const discount = getDiscountPercent(product.current_price, product.previous_price);
+                    const discount = getDiscountPercent(product.current_price, product.initial_price);
                     const avatarLetter = seller.trim().slice(0, 1).toUpperCase() || "?";
                     const isMenuOpen = openMenuId === product.id;
+                    const isConfirmingDelete = confirmDeleteId === product.id;
 
                     return (
                       <article
