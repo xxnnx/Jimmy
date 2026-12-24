@@ -251,6 +251,16 @@ impl RefreshState {
             updated_count: guard.updated_count,
         }
     }
+
+    pub fn trigger_now(&self) {
+        let (lock, cvar) = &*self.inner;
+        let mut guard = lock.lock().unwrap();
+        if guard.is_checking {
+            return;
+        }
+        guard.trigger_now = true;
+        cvar.notify_one();
+    }
 }
 
 pub fn start_price_scheduler(app: AppHandle, state: RefreshState) {
@@ -453,14 +463,7 @@ pub fn get_refresh_status(state: State<'_, RefreshState>) -> RefreshStatus {
 
 #[tauri::command]
 pub fn check_prices_now(state: State<'_, RefreshState>) -> Result<(), String> {
-    let (lock, cvar) = &*state.inner;
-    let mut guard = lock.lock().unwrap();
-    if guard.is_checking {
-        return Ok(());
-    }
-    guard.trigger_now = true;
-    cvar.notify_one();
-    Ok(())
+    state.trigger_now(); Ok(())
 }
 
 #[derive(serde::Serialize, sqlx::FromRow)]
