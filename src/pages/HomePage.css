@@ -5533,7 +5533,7 @@
   border-radius: 18px;
   border: 1px solid var(--glass-border);
   background: var(--modal-bg);
-  box-shadow: -14px 0 40px rgba(0, 0, 0, 0.38);
+  box-shadow: -5px 0 40px rgba(0, 0, 0, 0.28);
   pointer-events: auto;
   display: flex;
   flex-direction: column;
@@ -5558,7 +5558,6 @@
   padding: 14px 18px 12px;
 }
 
-/* Подгоняем элементы внутри узкого 500px слайдера */
 .fe-details-drawer .fe-details-scroll {
   padding: 14px 18px 16px;
 }
@@ -5608,7 +5607,6 @@
   min-height: 180px;
 }
 
-/* Подсветка активной карточки слева, которая сейчас открыта в слайдере */
 .fe-product-card.is-detail-active {
   box-shadow: inset 0 0 0 1.5px var(--red);
 }
@@ -5617,4 +5615,61 @@
   .fe-modal-card.fe-details-modal.fe-details-drawer {
     width: calc(100vw - 16px);
   }
+}
+
+.fe-product-add-card {
+  width: 100%;
+  height: 100%;
+  min-height: 150px;
+  box-sizing: border-box;
+  padding: 16px;
+  border-radius: 12px;
+  font: inherit;
+  color: var(--muted);
+  background: rgba(255, 255, 255, 0.025);
+  border: 1.5px dashed rgba(255, 255, 255, 0.16);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  transition:
+    color 0.18s ease,
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    transform 0.14s ease;
+}
+
+.fe-product-add-card:hover {
+  color: var(--white);
+  background: rgba(255, 255, 255, 0.055);
+  border-color: rgba(255, 255, 255, 0.34);
+}
+
+.fe-product-add-card:active {
+  transform: scale(0.985);
+}
+
+.fe-product-add-plus {
+  width: 24px;
+  height: 24px;
+  transition: transform 0.18s ease;
+}
+
+.fe-product-add-label {
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.fe-home[data-theme="light"] .fe-product-add-card {
+  color: var(--muted);
+  background: rgba(10, 10, 13, 0.025);
+  border-color: rgba(10, 10, 13, 0.18);
+}
+
+.fe-home[data-theme="light"] .fe-product-add-card:hover {
+  color: var(--white);
+  background: rgba(10, 10, 13, 0.055);
+  border-color: rgba(10, 10, 13, 0.36);
 }

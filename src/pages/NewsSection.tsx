@@ -415,9 +415,6 @@ export default function NewsSection() {
         <div className="fe-news-feed-col">
           <div className="fe-home-stores-head">
             <h2>Лента обновлений</h2>
-            {releases.length > 0 && (
-              <span className="fe-home-count">{releases.length}</span>
-            )}
           </div>
 
           {error && (

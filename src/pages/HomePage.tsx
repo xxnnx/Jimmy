@@ -574,7 +574,7 @@ function openAddModal() {
     }
 
     if (!productUrl.trim()) {
-      setError("Вставь ссылку на товар");
+      setError("Укажите ссылку на товар");
       return;
     }
 
@@ -1276,6 +1276,31 @@ function openAddModal() {
                       </article>
                     );
                   })}
+                  {products.length < MAX_PRODUCTS && (
+                    <button
+                      type="button"
+                      className="fe-product-add-card"
+                      onClick={openAddModal}
+                      title="Добавить товар"
+                    >
+                      <svg
+                        viewBox="0 0 24 24"
+                        className="fe-product-add-plus"
+                        fill="none"
+                        aria-hidden="true"
+                      >
+                        <path
+                          d="M12 5v14M5 12h14"
+                          stroke="currentColor"
+                          strokeWidth="1.9"
+                          strokeLinecap="round"
+                        />
+                      </svg>
+                      <span className="fe-product-add-label">
+                        Добавить товар
+                      </span>
+                    </button>
+                  )}
                 </div>
               )}
             </div>
@@ -1336,7 +1361,7 @@ function openAddModal() {
               <div className="fe-url-input-wrap">
                 <input
                   type="url"
-                  placeholder="Вставь ссылку на товар..."
+                  placeholder="Ссылка"
                   value={productUrl}
                   onChange={(e) => setProductUrl(e.target.value)}
                   autoFocus
