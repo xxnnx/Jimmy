@@ -255,6 +255,32 @@ function StoreAvatar({
     );
   }
 
+  if (
+    normalized.includes("лэтуаль") ||
+    normalized.includes("л'этуаль") ||
+    normalized.includes("л’этуаль") ||
+    normalized.includes("letu")
+  ) {
+    return (
+      <div className="fe-card-avatar is-letu" aria-hidden="true">
+        <svg viewBox="0 0 36 36" className="fe-store-logo-svg">
+          <text
+            x="18"
+            y="21.5"
+            textAnchor="middle"
+            fill="#ffffff"
+            fontSize="11"
+            fontWeight="800"
+            fontFamily="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
+            letterSpacing="-0.2"
+          >
+            letu
+          </text>
+        </svg>
+      </div>
+    );
+  }
+
   if (normalized.includes("ozon")) {
     return (
       <div className="fe-card-avatar is-ozon" aria-hidden="true">

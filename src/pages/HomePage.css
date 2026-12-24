@@ -3128,6 +3128,10 @@
   background: linear-gradient(135deg, #cb11ab 0%, #481173 100%);
 }
 
+.fe-card-avatar.is-letu {
+  background: #0f33d1;
+}
+
 .fe-card-avatar.is-ozon {
   background: #005bff;
 }
@@ -4784,7 +4788,7 @@
 }
 
 .fe-url-store-tag.is-letu {
-  background: #27272a;
+  background: #0021b6;
 }
 
 .fe-modal-stores {
