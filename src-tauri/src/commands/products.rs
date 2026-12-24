@@ -5,7 +5,7 @@ use tauri::State;
 use tauri::{AppHandle, Emitter, Manager};
 use url::Url;
 
-use crate::parsers::{ozon, wildberries};
+use crate::parsers::{letu, ozon, wildberries};
 
 #[tauri::command]
 pub async fn add_product(
@@ -67,6 +67,7 @@ pub async fn add_product(
     let product = match store.1.as_str() {
         "WILDBERRIES" => wildberries::parse_product(&app, url).await?,
         "OZON" => ozon::parse_product(&app, url).await?,
+        "LETOILE" => letu::parse_product(&app, url).await?,
         _ => return Err("Парсер этого магазина пока не реализован".into()),
     };
 
@@ -356,6 +357,7 @@ fn run_price_check_cycle(app: &AppHandle, pool: &SqlitePool) -> (usize, usize) {
     let mut updated = 0usize;
     let mut wb_session: Option<wildberries::WbSession> = None;
     let mut ozon_session: Option<ozon::OzonSession> = None;
+    let mut letu_session: Option<letu::LetuSession> = None;
 
     for (index, (id, url, old_price, parser_type)) in rows.into_iter().enumerate() {
         if index > 0 {
@@ -373,6 +375,13 @@ fn run_price_check_cycle(app: &AppHandle, pool: &SqlitePool) -> (usize, usize) {
                 wb_session.take();
                 ozon_session
                     .get_or_insert_with(|| ozon::OzonSession::new(app))
+                    .fetch_product(&url)
+            }
+            "LETOILE" => {
+                wb_session.take();
+                ozon_session.take();
+                letu_session
+                    .get_or_insert_with(|| letu::LetuSession::new(app))
                     .fetch_product(&url)
             }
             _ => continue,
@@ -658,6 +667,7 @@ pub async fn refresh_product(
     let parsed = match parser_type.as_str() {
         "WILDBERRIES" => wildberries::parse_product(&app, &url).await?,
         "OZON" => ozon::parse_product(&app, &url).await?,
+        "LETOILE" => letu::parse_product(&app, &url).await?,
         _ => return Err("Парсер этого магазина пока не реализован".into()),
     };
 
