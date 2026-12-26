@@ -26,6 +26,7 @@ type Block =
   | { kind: "paragraph"; text: string };
 
 const COLLAPSED_LIMIT = 6;
+const VISIBLE_RELEASES = 2;
 
 function JimmyWatermark() {
   return (
@@ -52,6 +53,26 @@ function JimmyWatermark() {
       <rect x="94" y="62" width="6" height="11" rx="3" fill="var(--bg)" />
 
     </svg>
+  );
+}
+
+function ReleaseTeaser({ url }: { url: string }) {
+  return (
+    <div className="fe-release-teaser">
+      <div className="fe-release-teaser-ghost" aria-hidden="true">
+        <span className="fe-sk-line w-60" />
+        <span className="fe-sk-line w-95" />
+        <span className="fe-sk-line w-40" />
+      </div>
+
+      <button
+        type="button"
+        className="fe-release-teaser-link"
+        onClick={() => openUrl(url)}
+      >
+        Ранние релизы на GitHub ↗
+      </button>
+    </div>
   );
 }
 
@@ -313,7 +334,10 @@ export default function NewsSection() {
   }, []);
 
   const releases = data?.releases ?? [];
+  const visibleReleases = releases.slice(0, VISIBLE_RELEASES);
   const latest = releases[0];
+  const releasesUrl = latest?.html_url.replace(/\/tag\/.*$/, "");
+
   const installed = data?.current_version ?? "";
 
   const latestStable = releases.find((r) => !r.prerelease);
@@ -391,9 +415,6 @@ export default function NewsSection() {
         <div className="fe-news-feed-col">
           <div className="fe-home-stores-head">
             <h2>Лента обновлений</h2>
-            {releases.length > 0 && (
-              <span className="fe-home-count">{releases.length}</span>
-            )}
           </div>
 
           {error && (
@@ -414,7 +435,7 @@ export default function NewsSection() {
 
           {releases.length > 0 && (
             <div className="fe-release-feed">
-              {releases.map((rel, idx) => (
+              {visibleReleases.map((rel, idx) => (
                 <ReleaseCard
                   key={rel.id}
                   rel={rel}
@@ -426,6 +447,9 @@ export default function NewsSection() {
                   }
                 />
               ))}
+              {releases.length > VISIBLE_RELEASES && releasesUrl && (
+                <ReleaseTeaser url={releasesUrl} />
+              )}
             </div>
           )}
         </div>

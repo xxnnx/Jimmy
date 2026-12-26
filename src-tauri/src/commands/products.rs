@@ -5,7 +5,7 @@ use tauri::State;
 use tauri::{AppHandle, Emitter, Manager};
 use url::Url;
 
-use crate::parsers::{ozon, wildberries};
+use crate::parsers::{letu, ozon, wildberries};
 
 #[tauri::command]
 pub async fn add_product(
@@ -67,6 +67,7 @@ pub async fn add_product(
     let product = match store.1.as_str() {
         "WILDBERRIES" => wildberries::parse_product(&app, url).await?,
         "OZON" => ozon::parse_product(&app, url).await?,
+        "LETOILE" => letu::parse_product(&app, url).await?,
         _ => return Err("Парсер этого магазина пока не реализован".into()),
     };
 
@@ -110,6 +111,7 @@ pub struct Product {
     pub target_price: Option<i64>,
     pub currency: String,
     pub previous_price: Option<i64>,
+    pub initial_price: Option<i64>,
     pub is_pinned: bool,
     pub image_url: Option<String>,
     pub has_unseen_change: bool,
@@ -145,7 +147,14 @@ pub async fn get_products(pool: State<'_, SqlitePool>) -> Result<Vec<Product>, S
                 WHERE ph.product_id = p.id
                 ORDER BY ph.recorded_at DESC, ph.id DESC
                 LIMIT 1 OFFSET 1
-            ) AS previous_price
+            ) AS previous_price,
+            (
+                SELECT ph.price
+                FROM price_history ph
+                WHERE ph.product_id = p.id
+                ORDER BY ph.recorded_at ASC, ph.id ASC
+                LIMIT 1
+            ) AS initial_price
         FROM products p
         JOIN stores s ON s.id = p.store_id
         WHERE p.user_id = ?
@@ -243,6 +252,16 @@ impl RefreshState {
             updated_count: guard.updated_count,
         }
     }
+
+    pub fn trigger_now(&self) {
+        let (lock, cvar) = &*self.inner;
+        let mut guard = lock.lock().unwrap();
+        if guard.is_checking {
+            return;
+        }
+        guard.trigger_now = true;
+        cvar.notify_one();
+    }
 }
 
 pub fn start_price_scheduler(app: AppHandle, state: RefreshState) {
@@ -338,6 +357,7 @@ fn run_price_check_cycle(app: &AppHandle, pool: &SqlitePool) -> (usize, usize) {
     let mut updated = 0usize;
     let mut wb_session: Option<wildberries::WbSession> = None;
     let mut ozon_session: Option<ozon::OzonSession> = None;
+    let mut letu_session: Option<letu::LetuSession> = None;
 
     for (index, (id, url, old_price, parser_type)) in rows.into_iter().enumerate() {
         if index > 0 {
@@ -355,6 +375,13 @@ fn run_price_check_cycle(app: &AppHandle, pool: &SqlitePool) -> (usize, usize) {
                 wb_session.take();
                 ozon_session
                     .get_or_insert_with(|| ozon::OzonSession::new(app))
+                    .fetch_product(&url)
+            }
+            "LETOILE" => {
+                wb_session.take();
+                ozon_session.take();
+                letu_session
+                    .get_or_insert_with(|| letu::LetuSession::new(app))
                     .fetch_product(&url)
             }
             _ => continue,
@@ -445,14 +472,7 @@ pub fn get_refresh_status(state: State<'_, RefreshState>) -> RefreshStatus {
 
 #[tauri::command]
 pub fn check_prices_now(state: State<'_, RefreshState>) -> Result<(), String> {
-    let (lock, cvar) = &*state.inner;
-    let mut guard = lock.lock().unwrap();
-    if guard.is_checking {
-        return Ok(());
-    }
-    guard.trigger_now = true;
-    cvar.notify_one();
-    Ok(())
+    state.trigger_now(); Ok(())
 }
 
 #[derive(serde::Serialize, sqlx::FromRow)]
@@ -647,6 +667,7 @@ pub async fn refresh_product(
     let parsed = match parser_type.as_str() {
         "WILDBERRIES" => wildberries::parse_product(&app, &url).await?,
         "OZON" => ozon::parse_product(&app, &url).await?,
+        "LETOILE" => letu::parse_product(&app, &url).await?,
         _ => return Err("Парсер этого магазина пока не реализован".into()),
     };
 

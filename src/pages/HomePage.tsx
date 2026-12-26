@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import ProductDetailsModal, { type ProductDetails } from "./ProductDetailsModal";
 import type { PointerEvent, FormEvent } from "react";
 import { invoke } from "@tauri-apps/api/core";
@@ -33,6 +33,7 @@ type Product = {
   current_price: number;
   target_price: number | null;
   previous_price: number | null;
+  initial_price: number | null;
   currency: string;
   is_pinned: boolean;
   image_url: string | null;
@@ -44,6 +45,9 @@ type DetectedStore = {
   parserType: string;
   variant: "wb" | "ozon" | "letu";
 };
+
+type NavTab = "news" | "overview" | "settings";
+type ThemeMode = "dark" | "light";
 
 function getStoreVariant(parserType: string, storeName: string) {
   const p = parserType.toUpperCase();
@@ -83,9 +87,6 @@ function detectStoreFromUrl(rawUrl: string): DetectedStore | null {
 
   return null;
 }
-
-type NavTab = "news" | "overview" | "settings";
-type ThemeMode = "dark" | "light";
 
 function EyeLogo({ pupilOffset }: { pupilOffset: { x: number; y: number } }) {
   return (
@@ -254,6 +255,32 @@ function StoreAvatar({
     );
   }
 
+  if (
+    normalized.includes("лэтуаль") ||
+    normalized.includes("л'этуаль") ||
+    normalized.includes("л’этуаль") ||
+    normalized.includes("letu")
+  ) {
+    return (
+      <div className="fe-card-avatar is-letu" aria-hidden="true">
+        <svg viewBox="0 0 36 36" className="fe-store-logo-svg">
+          <text
+            x="18"
+            y="21.5"
+            textAnchor="middle"
+            fill="#ffffff"
+            fontSize="11"
+            fontWeight="800"
+            fontFamily="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
+            letterSpacing="-0.2"
+          >
+            letu
+          </text>
+        </svg>
+      </div>
+    );
+  }
+
   if (normalized.includes("ozon")) {
     return (
       <div className="fe-card-avatar is-ozon" aria-hidden="true">
@@ -287,9 +314,8 @@ export default function HomePage() {
 
   const [activeTab, setActiveTab] = useState<NavTab>("overview");
 
- const [theme, setTheme] = useState<ThemeMode>(() =>
-    localStorage.getItem("fe-theme") === "light" ? "light" : "dark"
-  );
+  const [theme, setTheme] = useState<ThemeMode>(() => localStorage.getItem("fe-theme") === "light" ? "light" : "dark");
+
   const [stores, setStores] = useState<Store[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -328,13 +354,60 @@ export default function HomePage() {
     window.dispatchEvent(new Event("fe:toggle-snow"));
   };
 
+  // ==========
+  // логика удержания кнопки при удалении товара
+  // ==========
+
+  const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
+  const [holdingDeleteId, setHoldingDeleteId] = useState<number | null>(null);
+  const holdTimerRef = useRef<number | null>(null);
+
+  function cancelDeleteHold() {
+    if (holdTimerRef.current !== null) {
+      window.clearTimeout(holdTimerRef.current);
+      holdTimerRef.current = null;
+    }
+    setHoldingDeleteId(null);
+  }
+
+  function startDeleteHold(id: number) {
+    if (deletingId === id) return;
+    cancelDeleteHold();
+    setHoldingDeleteId(id);
+
+    holdTimerRef.current = window.setTimeout(() => {
+      holdTimerRef.current = null;
+      setHoldingDeleteId(null);
+      setConfirmDeleteId(null);
+      handleDeleteProduct(id);
+    }, 1000);
+  }
+
+  useEffect(() => {
+    return () => cancelDeleteHold();
+  }, []);
+
+  useEffect(() => {
+    if (confirmDeleteId === null) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        cancelDeleteHold();
+        setConfirmDeleteId(null);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [confirmDeleteId]);
+
   async function openProductDetails(id: number) {
+    if (detailsOpen && selectedDetails?.id === id) return;
+
     setProducts((prev) => prev.map((p) => (p.id === id ? { ...p, has_unseen_change: false } : p)));
     invoke("mark_product_seen", { id }).catch(console.error);
     setDetailsOpen(true);
     setDetailsLoading(true);
     setDetailsError("");
-    setSelectedDetails(null);
+    // setSelectedDetails(null);
     try {
       const data = await invoke<ProductDetails>("get_product_details", { id });
       setSelectedDetails(data);
@@ -511,9 +584,10 @@ function openAddModal() {
     setIsModalOpen(false);
   }
 
-  function getDiscountPercent(current: number | null, previous: number | null): number | null {
-    if (current == null || previous == null || previous <= 0 || previous <= current) { return null; }
-    return Math.round((1 - current / previous) * 100);
+  function getDiscountPercent(current: number | null, base: number | null): { kind: "down" | "up"; percent: number } | null {
+    if (current == null || base == null || base <= 0 || current === base) { return null; }
+    const percent = Math.max(1, Math.round((Math.abs(current - base) / base) * 100));
+    return {kind: current < base ? "down" : "up", percent}
   }
 
   async function handleAddProduct(e: FormEvent<HTMLFormElement>) {
@@ -526,7 +600,7 @@ function openAddModal() {
     }
 
     if (!productUrl.trim()) {
-      setError("Вставь ссылку на товар");
+      setError("Укажите ссылку на товар");
       return;
     }
 
@@ -548,6 +622,9 @@ function openAddModal() {
   }
 
   async function handleDeleteProduct(id: number) {
+    if (detailsOpen && selectedDetails?.id === id) {
+      closeProductDetails();
+    }
     setError("");
     try {
       setDeletingId(id);
@@ -858,9 +935,11 @@ function openAddModal() {
                       product.name,
                       product.store_name
                     );
-                    const discount = getDiscountPercent(product.current_price, product.previous_price);
+                    const discount = getDiscountPercent(product.current_price, product.initial_price);
                     const avatarLetter = seller.trim().slice(0, 1).toUpperCase() || "?";
                     const isMenuOpen = openMenuId === product.id;
+                    const isConfirmingDelete = confirmDeleteId === product.id;
+                    const isDetailActive = detailsOpen && selectedDetails?.id === product.id;
 
                     return (
                       <article
@@ -868,234 +947,386 @@ function openAddModal() {
                           product.is_pinned ? "is-pinned" : ""
                         } ${product.has_unseen_change ? "has-change" : ""} ${
                           isMenuOpen ? "is-menu-open" : ""
+                        } ${isConfirmingDelete ? "is-confirming" : ""} ${
+                          isDetailActive ? "is-detail-active" : ""
                         }`}
                         key={product.id}
                       >
-                        {product.previous_price !== null &&
-                          product.current_price !== product.previous_price && (
-                            <CardChangeGlow key={product.current_price} active={product.has_unseen_change} />
-                        )}
-                        {product.is_pinned && (
-                          <div className="fe-card-pin-strip">
-                            <svg
-                              viewBox="0 0 16 16"
-                              fill="currentColor"
-                              aria-hidden="true"
-                            >
-                              <path
-                                d="M9.8 2.2 13.8 6.2l-1.4 1.4-.9-.3-2.6 2.6.5 2-.9.9-2.8-2.8L3 12.7 2.3 12l2.7-2.7-2.8-2.8.9-.9 2 .5 2.6-2.6-.3-.9 1.4-1.4Z"
-                                stroke="currentColor"
-                                strokeWidth="1.1"
-                                strokeLinejoin="round"
-                              />
-                            </svg>
-                          </div>
-                        )}
-
-                        <div className="fe-card-layout">
-                          <div className="fe-card-media">
-                            {product.image_url && !brokenImages[product.id] ? (
-                              <button
-                                type="button"
-                                className="fe-card-thumb-btn"
-                                onClick={() => openProductDetails(product.id)}
-                                title={title}
-                                aria-label={`Подробнее: ${title}`}
-                              >
-                                <img
-                                  src={product.image_url}
-                                  alt={title}
-                                  className="fe-card-thumb"
-                                  loading="lazy"
-                                  onError={() =>
-                                    setBrokenImages((prev) => ({ ...prev, [product.id]: true }))
-                                  }
-                                />
-                              </button>
-                            ) : (
-                              <div
-                              className="fe-card-thumb-empty"
-                              aria-hidden="true"
-                            >
-                              <svg viewBox="0 0 16 16" fill="none">
-                                <rect
-                                  x="2"
-                                  y="2.5"
-                                  width="12"
-                                  height="11"
-                                  rx="2"
-                                  stroke="currentColor"
-                                  strokeWidth="1.2"
-                                />
-                                <circle
-                                  cx="5.5"
-                                  cy="6"
-                                  r="1.1"
-                                  fill="currentColor"
-                                />
-                                <path
-                                  d="m3 11.5 3.2-3.2 2.4 2.2 2-1.8L13.5 11.5"
-                                  stroke="currentColor"
-                                  strokeWidth="1.2"
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                />
-                              </svg>
+                        {isConfirmingDelete ? (
+                          <div className="fe-card-confirm">
+                            <div className="fe-card-confirm-text">
+                              <h3 className="fe-card-confirm-title">
+                                Удалить товар?
+                              </h3>
+                              <p className="fe-card-confirm-sub">
+                                Вся история будет удалена
+                              </p>
                             </div>
-                            )}
 
-                            {discount !== null && (
-                              <span className="fe-card-badge is-discount">−{discount}%</span>
-                            )}
-
-                            {product.target_price !== null ? (
-                              <span className="fe-card-badge is-target" title="Целевая цена">
-                                {formatPrice(product.target_price, product.currency)}
-                              </span>
-                            ) : (
+                            <div className="fe-card-confirm-actions">
                               <button
                                 type="button"
-                                className="fe-card-badge is-target is-empty"
-                                onClick={() => openProductDetails(product.id)}
+                                className={`fe-hold-delete-btn ${
+                                  holdingDeleteId === product.id
+                                    ? "is-holding"
+                                    : ""
+                                }`}
+                                disabled={deletingId === product.id}
+                                onPointerDown={(e) => {
+                                  if (e.button === 0) {
+                                    startDeleteHold(product.id);
+                                  }
+                                }}
+                                onPointerUp={cancelDeleteHold}
+                                onPointerLeave={cancelDeleteHold}
+                                onPointerCancel={cancelDeleteHold}
                               >
-                                + Цель
-                              </button>
-                            )}
-                          </div>
-
-                          <div className="fe-card-right">
-                            <div className="fe-product-top">
-                              <div className="fe-card-seller-wrap">
-                                <StoreAvatar
-                                  storeName={product.store_name}
-                                  fallbackLetter={avatarLetter}
+                                <span
+                                  className="fe-hold-delete-fill"
+                                  aria-hidden="true"
                                 />
-                                <div className="fe-card-seller-meta">
-                                  <span className="fe-card-seller" title={seller}>
-                                    {seller}
+                                <span className="fe-hold-delete-label">
+                                  {deletingId === product.id
+                                    ? "Удаление..."
+                                    : holdingDeleteId === product.id
+                                      ? "Удерживайте..."
+                                      : "Зажмите, чтобы удалить"}
+                                </span>
+                              </button>
+
+                              <button
+                                type="button"
+                                className="fe-confirm-cancel-btn"
+                                disabled={deletingId === product.id}
+                                onClick={() => {
+                                  cancelDeleteHold();
+                                  setConfirmDeleteId(null);
+                                }}
+                              >
+                                Отменить
+                              </button>
+                            </div>
+                          </div>
+                        ) : (
+                          <>
+                            {product.previous_price !== null &&
+                              product.current_price !==
+                                product.previous_price && (
+                                <CardChangeGlow
+                                  key={product.current_price}
+                                  active={product.has_unseen_change}
+                                />
+                              )}
+                            {product.is_pinned && (
+                              <div className="fe-card-pin-strip">
+                                <svg
+                                  viewBox="0 0 16 16"
+                                  fill="currentColor"
+                                  aria-hidden="true"
+                                >
+                                  <path
+                                    d="M9.8 2.2 13.8 6.2l-1.4 1.4-.9-.3-2.6 2.6.5 2-.9.9-2.8-2.8L3 12.7 2.3 12l2.7-2.7-2.8-2.8.9-.9 2 .5 2.6-2.6-.3-.9 1.4-1.4Z"
+                                    stroke="currentColor"
+                                    strokeWidth="1.1"
+                                    strokeLinejoin="round"
+                                  />
+                                </svg>
+                              </div>
+                            )}
+
+                            <div className="fe-card-layout">
+                              <div className="fe-card-media">
+                                {product.image_url &&
+                                !brokenImages[product.id] ? (
+                                  <button
+                                    type="button"
+                                    className="fe-card-thumb-btn"
+                                    onClick={() => openProductDetails(product.id)}
+                                    title={title}
+                                    aria-label={`Подробнее: ${title}`}
+                                  >
+                                    <img
+                                      src={product.image_url}
+                                      alt={title}
+                                      className="fe-card-thumb"
+                                      loading="lazy"
+                                      onError={() =>
+                                        setBrokenImages((prev) => ({
+                                          ...prev,
+                                          [product.id]: true,
+                                        }))
+                                      }
+                                    />
+                                  </button>
+                                ) : (
+                                  <div
+                                    className="fe-card-thumb-empty"
+                                    aria-hidden="true"
+                                  >
+                                    <svg viewBox="0 0 16 16" fill="none">
+                                      <rect
+                                        x="2"
+                                        y="2.5"
+                                        width="12"
+                                        height="11"
+                                        rx="2"
+                                        stroke="currentColor"
+                                        strokeWidth="1.2"
+                                      />
+                                      <circle
+                                        cx="5.5"
+                                        cy="6"
+                                        r="1.1"
+                                        fill="currentColor"
+                                      />
+                                      <path
+                                        d="m3 11.5 3.2-3.2 2.4 2.2 2-1.8L13.5 11.5"
+                                        stroke="currentColor"
+                                        strokeWidth="1.2"
+                                        strokeLinecap="round"
+                                        strokeLinejoin="round"
+                                      />
+                                    </svg>
+                                  </div>
+                                )}
+
+                                {discount !== null && (
+                                  <span
+                                    className={`fe-card-badge ${
+                                      discount.kind === "down" ? "is-discount" : "is-markup"
+                                    }`}
+                                    title={
+                                      discount.kind === "down"
+                                        ? "Скидка от начальной цены"
+                                        : "Подорожание от начальной цены"
+                                    }
+                                  >
+                                    {discount.kind === "down" ? "−" : "+"}
+                                    {discount.percent}%
                                   </span>
-                                  <span className="fe-card-platform">{product.store_name}</span>
-                                </div>
+                                )}
+
+                                {product.target_price !== null ? (
+                                  <span
+                                    className="fe-card-badge is-target"
+                                    title="Целевая цена"
+                                  >
+                                    {formatPrice(
+                                      product.target_price,
+                                      product.currency
+                                    )}
+                                  </span>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    className="fe-card-badge is-target is-empty"
+                                    onClick={() => openProductDetails(product.id)}
+                                  >
+                                    + Цель
+                                  </button>
+                                )}
                               </div>
 
-                              <div
-                                className="fe-card-menu-wrap"
-                                onClick={(e) => e.stopPropagation()}
-                              >
-                                <button
-                                  type="button"
-                                  className="fe-card-menu-btn"
-                                  onClick={() =>
-                                    setOpenMenuId((prev) => (prev === product.id ? null : product.id))
-                                  }
-                                  title="Действия"
-                                  aria-label="Действия с товаром"
-                                  aria-expanded={isMenuOpen}
-                                >
-                                  <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-                                    <circle cx="3.2" cy="8" r="1.25" />
-                                    <circle cx="8" cy="8" r="1.25" />
-                                    <circle cx="12.8" cy="8" r="1.25" />
-                                  </svg>
-                                </button>
+                              <div className="fe-card-right">
+                                <div className="fe-product-top">
+                                  <div className="fe-card-seller-wrap">
+                                    <StoreAvatar
+                                      storeName={product.store_name}
+                                      fallbackLetter={avatarLetter}
+                                    />
+                                    <div className="fe-card-seller-meta">
+                                      <span
+                                        className="fe-card-seller"
+                                        title={seller}
+                                      >
+                                        {seller}
+                                      </span>
+                                      <span className="fe-card-platform">
+                                        {product.store_name}
+                                      </span>
+                                    </div>
+                                  </div>
 
-                                {isMenuOpen && (
-                                  <div className="fe-card-dropdown" role="menu">
+                                  <div
+                                    className="fe-card-menu-wrap"
+                                    onClick={(e) => e.stopPropagation()}
+                                  >
                                     <button
                                       type="button"
-                                      className="fe-card-dropdown-item"
-                                      role="menuitem"
-                                      onClick={() => {
-                                        setOpenMenuId(null);
-                                        handleTogglePin(product.id);
-                                      }}
+                                      className="fe-card-menu-btn"
+                                      onClick={() =>
+                                        setOpenMenuId((prev) =>
+                                          prev === product.id
+                                            ? null
+                                            : product.id
+                                        )
+                                      }
+                                      title="Действия"
+                                      aria-label="Действия с товаром"
+                                      aria-expanded={isMenuOpen}
                                     >
                                       <svg
                                         viewBox="0 0 16 16"
-                                        fill={product.is_pinned ? "currentColor" : "none"}
+                                        fill="currentColor"
                                         aria-hidden="true"
                                       >
-                                        <path
-                                          d="M9.8 2.2 13.8 6.2l-1.4 1.4-.9-.3-2.6 2.6.5 2-.9.9-2.8-2.8L3 12.7 2.3 12l2.7-2.7-2.8-2.8.9-.9 2 .5 2.6-2.6-.3-.9 1.4-1.4Z"
-                                          stroke="currentColor"
-                                          strokeWidth="1.25"
-                                          strokeLinejoin="round"
-                                        />
+                                        <circle cx="3.2" cy="8" r="1.25" />
+                                        <circle cx="8" cy="8" r="1.25" />
+                                        <circle cx="12.8" cy="8" r="1.25" />
                                       </svg>
-                                      <span>{product.is_pinned ? "Открепить" : "Закрепить"}</span>
                                     </button>
 
-                                    <button
-                                      type="button"
-                                      className="fe-card-dropdown-item"
-                                      role="menuitem"
-                                      onClick={(e) => {
-                                        setOpenMenuId(null);
-                                        handleOpenProduct(e, product.url);
-                                      }}
-                                    >
-                                      <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                                        <path
-                                          d="M5 11 11 5m0 0H5.5M11 5v5.5"
-                                          stroke="currentColor"
-                                          strokeWidth="1.4"
-                                          strokeLinecap="round"
-                                          strokeLinejoin="round"
-                                        />
-                                      </svg>
-                                      <span>Открыть страницу</span>
-                                    </button>
+                                    {isMenuOpen && (
+                                      <div
+                                        className="fe-card-dropdown"
+                                        role="menu"
+                                      >
+                                        <button
+                                          type="button"
+                                          className="fe-card-dropdown-item"
+                                          role="menuitem"
+                                          onClick={() => {
+                                            setOpenMenuId(null);
+                                            handleTogglePin(product.id);
+                                          }}
+                                        >
+                                          <svg
+                                            viewBox="0 0 16 16"
+                                            fill={
+                                              product.is_pinned
+                                                ? "currentColor"
+                                                : "none"
+                                            }
+                                            aria-hidden="true"
+                                          >
+                                            <path
+                                              d="M9.8 2.2 13.8 6.2l-1.4 1.4-.9-.3-2.6 2.6.5 2-.9.9-2.8-2.8L3 12.7 2.3 12l2.7-2.7-2.8-2.8.9-.9 2 .5 2.6-2.6-.3-.9 1.4-1.4Z"
+                                              stroke="currentColor"
+                                              strokeWidth="1.25"
+                                              strokeLinejoin="round"
+                                            />
+                                          </svg>
+                                          <span>
+                                            {product.is_pinned
+                                              ? "Открепить"
+                                              : "Закрепить"}
+                                          </span>
+                                        </button>
 
-                                    <button
-                                      type="button"
-                                      className="fe-card-dropdown-item is-danger"
-                                      role="menuitem"
-                                      disabled={deletingId === product.id}
-                                      onClick={() => {
-                                        setOpenMenuId(null);
-                                        handleDeleteProduct(product.id);
-                                      }}
-                                    >
-                                      <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                                        <path
-                                          d="M2.5 4.5h11M6 4.5V3a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v1.5m-5.5 0 .7 8.2a1 1 0 0 0 1 .8h3.6a1 1 0 0 0 1-.8l.7-8.2"
-                                          stroke="currentColor"
-                                          strokeWidth="1.35"
-                                          strokeLinecap="round"
-                                          strokeLinejoin="round"
-                                        />
-                                      </svg>
-                                      <span>Удалить</span>
-                                    </button>
+                                        <button
+                                          type="button"
+                                          className="fe-card-dropdown-item"
+                                          role="menuitem"
+                                          onClick={(e) => {
+                                            setOpenMenuId(null);
+                                            handleOpenProduct(e, product.url);
+                                          }}
+                                        >
+                                          <svg
+                                            viewBox="0 0 16 16"
+                                            fill="none"
+                                            aria-hidden="true"
+                                          >
+                                            <path
+                                              d="M5 11 11 5m0 0H5.5M11 5v5.5"
+                                              stroke="currentColor"
+                                              strokeWidth="1.4"
+                                              strokeLinecap="round"
+                                              strokeLinejoin="round"
+                                            />
+                                          </svg>
+                                          <span>Открыть страницу</span>
+                                        </button>
+
+                                        <button
+                                          type="button"
+                                          className="fe-card-dropdown-item is-danger"
+                                          role="menuitem"
+                                          disabled={deletingId === product.id}
+                                          onClick={() => {
+                                            setOpenMenuId(null);
+                                            cancelDeleteHold();
+                                            setConfirmDeleteId(product.id);
+                                          }}
+                                        >
+                                          <svg
+                                            viewBox="0 0 16 16"
+                                            fill="none"
+                                            aria-hidden="true"
+                                          >
+                                            <path
+                                              d="M2.5 4.5h11M6 4.5V3a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v1.5m-5.5 0 .7 8.2a1 1 0 0 0 1 .8h3.6a1 1 0 0 0 1-.8l.7-8.2"
+                                              stroke="currentColor"
+                                              strokeWidth="1.35"
+                                              strokeLinecap="round"
+                                              strokeLinejoin="round"
+                                            />
+                                          </svg>
+                                          <span>Удалить</span>
+                                        </button>
+                                      </div>
+                                    )}
                                   </div>
-                                )}
+                                </div>
+
+                                <h3
+                                  className="fe-product-title"
+                                  title={title}
+                                  onClick={() => openProductDetails(product.id)}
+                                >
+                                  {title}
+                                </h3>
+
+                                <div className="fe-product-price-row">
+                                  <span className="fe-product-price">
+                                    {formatPrice(
+                                      product.current_price,
+                                      product.currency
+                                    )}
+                                  </span>
+                                  {product.previous_price !== null &&
+                                    product.previous_price !==
+                                      product.current_price && (
+                                      <s className="fe-product-old-price">
+                                        {formatPrice(
+                                          product.previous_price,
+                                          product.currency
+                                        )}
+                                      </s>
+                                    )}
+                                </div>
                               </div>
                             </div>
-
-                            <h3
-                              className="fe-product-title"
-                              title={title}
-                              onClick={() => openProductDetails(product.id)}
-                            >
-                              {title}
-                            </h3>
-
-                            <div className="fe-product-price-row">
-                              <span className="fe-product-price">
-                                {formatPrice(product.current_price, product.currency)}
-                              </span>
-                              {product.previous_price !== null &&
-                                product.previous_price !== product.current_price && (
-                                  <s className="fe-product-old-price">
-                                    {formatPrice(product.previous_price, product.currency)}
-                                  </s>
-                                )}
-                            </div>
-                          </div>
-                        </div>
+                          </>
+                        )}
                       </article>
                     );
                   })}
+                  {products.length < MAX_PRODUCTS && (
+                    <button
+                      type="button"
+                      className="fe-product-add-card"
+                      onClick={openAddModal}
+                      title="Добавить товар"
+                    >
+                      <svg
+                        viewBox="0 0 24 24"
+                        className="fe-product-add-plus"
+                        fill="none"
+                        aria-hidden="true"
+                      >
+                        <path
+                          d="M12 5v14M5 12h14"
+                          stroke="currentColor"
+                          strokeWidth="1.9"
+                          strokeLinecap="round"
+                        />
+                      </svg>
+                      <span className="fe-product-add-label">
+                        Добавить товар
+                      </span>
+                    </button>
+                  )}
                 </div>
               )}
             </div>
@@ -1156,7 +1387,7 @@ function openAddModal() {
               <div className="fe-url-input-wrap">
                 <input
                   type="url"
-                  placeholder="Вставь ссылку на товар..."
+                  placeholder="Ссылка"
                   value={productUrl}
                   onChange={(e) => setProductUrl(e.target.value)}
                   autoFocus

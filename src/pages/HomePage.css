@@ -3128,6 +3128,10 @@
   background: linear-gradient(135deg, #cb11ab 0%, #481173 100%);
 }
 
+.fe-card-avatar.is-letu {
+  background: #0f33d1;
+}
+
 .fe-card-avatar.is-ozon {
   background: #005bff;
 }
@@ -4149,7 +4153,7 @@
   place-items: center;
   box-sizing: border-box;
   border-radius: 999px;
-  color: var(--white);
+  color: var(--red);
 }
 
 .fe-release-avatar svg {
@@ -4186,9 +4190,9 @@
   font-weight: 800;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--bg);
-  background: var(--white);
-  box-shadow: 0 0 14px rgba(255, 255, 255, 0.28);
+  color: #ffffff;
+  background: var(--red);
+  box-shadow: 0 0 14px rgba(238, 22, 22, 0.28);
 }
 
 .fe-release-tag {
@@ -4549,6 +4553,10 @@
   left: 5px;
   background: rgba(34, 197, 94, 0.92);
 }
+.fe-card-badge.is-markup {
+  left: 5px;
+  background: rgba(225, 29, 72, 0.92);
+}
 
 .fe-card-badge.is-target {
   right: 5px;
@@ -4654,7 +4662,7 @@
 
 .fe-card-menu-btn:hover {
   background: rgba(255, 255, 255, 0.08);
-  color: #fff;
+  color: var(--white);
 }
 
 .fe-card-menu-btn svg {
@@ -4670,7 +4678,7 @@
   min-width: 150px;
   padding: 4px;
   border-radius: 10px;
-  background: var(--dropdown-bg, rgba(24, 24, 30, 0.96));
+  background: var(--bg);
   border: 1px solid var(--glass-border, rgba(255, 255, 255, 0.12));
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.4);
   backdrop-filter: blur(12px);
@@ -4687,7 +4695,7 @@
   border: 0;
   border-radius: 7px;
   background: transparent;
-  color: #fff;
+  color: var(--white);
   font-family: inherit;
   font-size: 12px;
   text-align: left;
@@ -4780,7 +4788,7 @@
 }
 
 .fe-url-store-tag.is-letu {
-  background: #27272a;
+  background: #0021b6;
 }
 
 .fe-modal-stores {
@@ -5304,4 +5312,368 @@
   :root[data-titlebar="classic"] .fe-main-col {
     padding: 16px 16px 24px;
   }
+}
+.fe-release-teaser {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.fe-release-teaser-ghost {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  height: 40px;
+  overflow: hidden;
+  opacity: 0.3;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(to bottom, #000, transparent);
+  mask-image: linear-gradient(to bottom, #000, transparent);
+}
+
+.fe-release-teaser-ghost .fe-sk-line,
+.fe-release-teaser-ghost .fe-sk-line::after {
+  animation: none;
+}
+
+.fe-release-teaser-link {
+  padding: 4px 8px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  opacity: 0.5;
+  cursor: pointer;
+  transition: opacity 0.15s ease;
+}
+
+.fe-release-teaser-link:hover,
+.fe-release-teaser-link:focus-visible {
+  opacity: 0.9;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Экран подтверждения удаления с зажатием на 1.5 сек */
+.fe-product-card.is-confirming,
+.fe-product-card.is-confirming:hover {
+  background: var(--chip-bg);
+}
+
+.fe-card-confirm {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 40px;
+  animation: feHomeIn 0.18s ease both;
+}
+
+.fe-card-confirm-text {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin: auto 10;
+  margin-left: 5px;
+}
+
+.fe-card-confirm-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--white);
+}
+
+.fe-card-confirm-sub {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.fe-card-confirm-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.fe-hold-delete-btn {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 34px;
+  padding: 0 12px;
+  overflow: hidden;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #ffffff;
+  background: rgba(225, 29, 72, 0.16);
+  border: 1px solid rgba(225, 29, 72, 0.48);
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+  transition: border-color 0.15s ease, transform 0.12s ease;
+}
+
+.fe-home[data-theme="light"] .fe-hold-delete-btn {
+  color: #be123c;
+  background: rgba(225, 29, 72, 0.1);
+}
+
+.fe-home[data-theme="light"] .fe-hold-delete-btn.is-holding {
+  color: #ffffff;
+}
+
+.fe-hold-delete-btn:hover:not(:disabled) {
+  border-color: var(--red);
+}
+
+.fe-hold-delete-btn.is-holding {
+  transform: scale(0.985);
+}
+
+.fe-hold-delete-fill {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: var(--red);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 0.18s ease-out;
+  pointer-events: none;
+}
+
+.fe-hold-delete-btn.is-holding .fe-hold-delete-fill {
+  transform: scaleX(1);
+  transition: transform 1s linear;
+}
+
+.fe-hold-delete-label {
+  position: relative;
+  z-index: 1;
+  white-space: nowrap;
+}
+
+.fe-confirm-cancel-btn {
+  flex-shrink: 0;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--muted);
+  background: var(--hover-bg);
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.fe-confirm-cancel-btn:hover:not(:disabled) {
+  color: var(--white);
+  background: var(--active-bg);
+  border-color: var(--btn-hover-border);
+}
+
+.fe-hold-delete-btn:disabled,
+.fe-confirm-cancel-btn:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+/* === Узкий слайдер справа без блюра и с кликабельными карточками слева === */
+@keyframes feDrawerSlideIn {
+  from {
+    opacity: 0.6;
+    transform: translateX(104%);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes feDrawerSlideOut {
+  from {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  to {
+    opacity: 0.6;
+    transform: translateX(104%);
+  }
+}
+
+.fe-modal-backdrop.fe-details-backdrop {
+  display: block;
+  padding: 0;
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  pointer-events: none;
+  animation: none;
+}
+
+.fe-modal-backdrop.fe-details-backdrop.is-closing {
+  animation: none;
+}
+
+.fe-modal-card.fe-details-modal.fe-details-drawer {
+  position: fixed;
+  top: 8px;
+  right: 8px;
+  bottom: 8px;
+  z-index: 55;
+  width: min(500px, calc(100vw - 78px));
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border-radius: 18px;
+  border: 1px solid var(--glass-border);
+  background: var(--modal-bg);
+  box-shadow: -5px 0 40px rgba(0, 0, 0, 0.28);
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  animation: feDrawerSlideIn 0.25s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.fe-modal-card.fe-details-modal.fe-details-drawer.is-closing {
+  pointer-events: none;
+  animation: feDrawerSlideOut 0.22s cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
+.fe-details-drawer .fe-details-top {
+  padding: 34px 18px 12px;
+}
+
+:root[data-titlebar="classic"] .fe-modal-card.fe-details-modal.fe-details-drawer {
+  top: 36px;
+}
+
+:root[data-titlebar="classic"] .fe-details-drawer .fe-details-top {
+  padding: 14px 18px 12px;
+}
+
+.fe-details-drawer .fe-details-scroll {
+  padding: 14px 18px 16px;
+}
+
+.fe-details-drawer .fe-details-footer-sticky {
+  padding: 12px 18px 14px;
+}
+
+.fe-details-drawer .fe-details-overview {
+  gap: 16px;
+}
+
+.fe-details-drawer .fe-details-img-wrap {
+  width: 126px;
+  height: 168px;
+}
+
+.fe-details-drawer .fe-details-title {
+  font-size: 15.5px;
+}
+
+.fe-details-drawer .fe-details-current-price {
+  font-size: 24px;
+}
+
+.fe-details-drawer .fe-target-price-val,
+.fe-details-drawer .fe-target-big-input {
+  font-size: 22px;
+}
+
+.fe-details-drawer .fe-details-prices-row {
+  gap: 12px;
+}
+
+.fe-details-drawer .fe-details-prices-row .fe-target-box {
+  min-height: 98px;
+}
+
+.fe-details-drawer .fe-widget-square {
+  width: 162px;
+  height: 156px;
+}
+
+.fe-details-drawer .fe-widgets-stage.has-history .fe-widget-square,
+.fe-details-drawer .fe-widgets-stage.has-chart .fe-widget-square {
+  width: 136px;
+  min-height: 180px;
+}
+
+.fe-product-card.is-detail-active {
+  box-shadow: inset 0 0 0 1.5px var(--red);
+}
+
+@media (max-width: 720px) {
+  .fe-modal-card.fe-details-modal.fe-details-drawer {
+    width: calc(100vw - 16px);
+  }
+}
+
+.fe-product-add-card {
+  width: 100%;
+  height: 100%;
+  min-height: 150px;
+  box-sizing: border-box;
+  padding: 16px;
+  border-radius: 12px;
+  font: inherit;
+  color: var(--muted);
+  background: rgba(255, 255, 255, 0.025);
+  border: 1.5px dashed rgba(255, 255, 255, 0.16);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  transition:
+    color 0.18s ease,
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    transform 0.14s ease;
+}
+
+.fe-product-add-card:hover {
+  color: var(--white);
+  background: rgba(255, 255, 255, 0.055);
+  border-color: rgba(255, 255, 255, 0.34);
+}
+
+.fe-product-add-card:active {
+  transform: scale(0.985);
+}
+
+.fe-product-add-plus {
+  width: 24px;
+  height: 24px;
+  transition: transform 0.18s ease;
+}
+
+.fe-product-add-label {
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.fe-home[data-theme="light"] .fe-product-add-card {
+  color: var(--muted);
+  background: rgba(10, 10, 13, 0.025);
+  border-color: rgba(10, 10, 13, 0.18);
+}
+
+.fe-home[data-theme="light"] .fe-product-add-card:hover {
+  color: var(--white);
+  background: rgba(10, 10, 13, 0.055);
+  border-color: rgba(10, 10, 13, 0.36);
 }
