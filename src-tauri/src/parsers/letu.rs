@@ -21,6 +21,7 @@ struct LetuWebViewPayload {
     price: Option<i64>,
     image_url: Option<String>,
     error: Option<String>,
+    rating: Option<f64>,
 }
 
 fn normalize_letu_url(raw_url: &str) -> Result<Url, String> {
@@ -92,6 +93,9 @@ const LETU_INIT_SCRIPT: &str = r#"
       const rawName = product.displayName || product.name || product.title;
       if (typeof rawName !== "string" || !rawName.trim()) return;
 
+      const rawR = Number(product.averageRating ?? product.ratingValue ?? product.rating ?? 0);
+      const rating =Number.isFinite(rawR) && rawR > 0 && rawR <= 5? Math.round(rawR * 10) / 10 : null;
+
       const brand =
         (typeof product.brand === "string" ? product.brand : product.brand?.name) ||
         product.brandName ||
@@ -157,6 +161,7 @@ const LETU_INIT_SCRIPT: &str = r#"
         window.__letuSendResult({
           name,
           price,
+          rating,
           image_url:
             domImg && domImg.startsWith("https://") && !domImg.includes("stub-product")
               ? domImg
@@ -246,6 +251,24 @@ const LETU_PAGE_SCRIPT: &str = r#"
     return null;
   };
 
+  const getDomRating = () => {
+    const selectors = ['[itemprop="ratingValue"]','[data-at-product-rating]','[class*="rating"]', ];
+    for (const sel of selectors) {
+      const el = document.querySelector(sel);
+      if (!el) continue;
+
+      const candidate = el.getAttribute("content") || el.innerText || "";
+      const m = String(candidate).replace(",", ".").match(/\b([1-4](?:\.\d{1,2})?|5(?:\.0{1,2})?)\b/);
+      if (m) {
+        const v = parseFloat(m[1]);
+        if (Number.isFinite(v) && v > 0 && v <= 5) {
+          return Math.round(v * 10) / 10;
+        }
+      }
+    }
+    return null;
+  };
+
   const tryReadJsonLd = () => {
     for (const s of document.querySelectorAll('script[type="application/ld+json"]')) {
       try {
@@ -267,10 +290,14 @@ const LETU_PAGE_SCRIPT: &str = r#"
                 brand && !title.toLowerCase().includes(brand.trim().toLowerCase())
                   ? brand.trim() + " / " + title
                   : title;
+              const rawR = parseFloat(String(item.aggregateRating?.ratingValue ?? "0").replace(",", "."));
+              const rating = Number.isFinite(rawR) && rawR > 0 && rawR <= 5 ? Math.round(rawR * 10) / 10 : getDomRating();
+
               return {
                 name,
                 price: Math.round(num * 100),
                 image_url: getImage(),
+                rating,
               };
             }
           }
@@ -286,7 +313,7 @@ const LETU_PAGE_SCRIPT: &str = r#"
 
     if (window.__letuCapturedProduct) {
       const d = window.__letuCapturedProduct;
-      send({ name: d.name, price: d.price, image_url: d.image_url || getImage() });
+      send({ name: d.name, price: d.price, image_url: d.image_url || getImage(), rating: d.rating ?? getDomRating(), });
       return;
     }
 
@@ -296,7 +323,7 @@ const LETU_PAGE_SCRIPT: &str = r#"
       if (window.__letuResultSent) return;
       if (window.__letuCapturedProduct) {
         const d = window.__letuCapturedProduct;
-        send({ name: d.name, price: d.price, image_url: d.image_url || getImage() });
+        send({ name: d.name, price: d.price, image_url: d.image_url || getImage(), rating: d.rating ?? getDomRating(), });
         return;
       }
       break;
@@ -388,7 +415,7 @@ const LETU_PAGE_SCRIPT: &str = r#"
     return;
   }
 
-  send({ name, price, image_url: getImage() });
+  send({ name, price, image_url: getImage(), rating: getDomRating() });
 })();
 "#;
 
@@ -487,12 +514,17 @@ impl LetuSession {
             .image_url
             .filter(|img| img.starts_with("https://") && !img.contains("stub-product"));
 
+        let safe_rating = payload
+            .rating
+            .filter(|&r| r.is_finite() && r > 0.0 && r <= 5.0);
+
         println!("LETU PARSED: name='{}', price={} копеек", name, price);
 
         Ok(ParsedProduct {
             name,
             price,
             image_url: safe_image,
+            rating: safe_rating,
         })
     }
 }
