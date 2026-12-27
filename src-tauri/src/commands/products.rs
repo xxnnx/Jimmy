@@ -31,6 +31,7 @@ pub async fn add_product(
         .to_lowercase();
 
     let pool = pool.inner();
+    ensure_rating_column(pool).await?;
 
     let store = sqlx::query_as::<_, (i64, String)>(
         "SELECT id, parser_type FROM stores WHERE is_active = 1",
@@ -53,7 +54,7 @@ pub async fn add_product(
         .map_err(|e| e.to_string())?
         .ok_or("Сначала войди в аккаунт")?;
 
-    let (products_count,) =
+    let (products_count,) = 
         sqlx::query_as::<_, (i64,)>("SELECT COUNT(*) FROM products WHERE user_id = ?")
             .bind(session.0)
             .fetch_one(pool)
@@ -73,8 +74,8 @@ pub async fn add_product(
 
     let result = sqlx::query(
         "INSERT INTO products
-         (user_id, store_id, name, url, current_price, image_url)
-         VALUES (?, ?, ?, ?, ?, ?)",
+         (user_id, store_id, name, url, current_price, image_url, rating)
+         VALUES (?, ?, ?, ?, ?, ?, ?)"
     )
     .bind(session.0)
     .bind(store.0)
@@ -82,6 +83,7 @@ pub async fn add_product(
     .bind(url)
     .bind(product.price)
     .bind(&product.image_url)
+    .bind(product.rating)
     .execute(pool)
     .await
     .map_err(|e| e.to_string())?;
@@ -90,7 +92,7 @@ pub async fn add_product(
 
     sqlx::query(
         "INSERT INTO price_history (product_id, price)
-        VALUES (?, ?)",
+         VALUES (?, ?)"
     )
     .bind(product_id)
     .bind(product.price)
@@ -115,13 +117,34 @@ pub struct Product {
     pub is_pinned: bool,
     pub image_url: Option<String>,
     pub has_unseen_change: bool,
+    pub rating: Option<f64>,
 }
+async fn ensure_rating_column(pool: &SqlitePool) -> Result<(), String> {
+    let has_col = sqlx::query_as::<_, (i64, String)>(
+        "SELECT cid, name FROM pragma_table_info('products') WHERE name = 'rating'"
+    )
+    .fetch_optional(pool)
+    .await
+    .map_err(|e| e.to_string())?
+    .is_some();
+
+    if !has_col {
+        sqlx::query("ALTER TABLE products ADD COLUMN rating REAL")
+            .execute(pool)
+            .await
+            .map_err(|e| e.to_string())?;
+    }
+
+    Ok(())
+}
+
 
 #[tauri::command]
 pub async fn get_products(pool: State<'_, SqlitePool>) -> Result<Vec<Product>, String> {
     let pool = pool.inner();
     ensure_pinned_column(pool).await?;
     ensure_unseen_change_column(pool).await?;
+    ensure_rating_column(pool).await?;
 
     let (user_id,) = sqlx::query_as::<_, (i64,)>("SELECT user_id FROM sessions LIMIT 1")
         .fetch_optional(pool)
@@ -140,6 +163,7 @@ pub async fn get_products(pool: State<'_, SqlitePool>) -> Result<Vec<Product>, S
             p.is_pinned,
             p.currency,
             p.image_url,
+            p.rating,
             p.has_unseen_change,
             (
                 SELECT ph.price
@@ -329,6 +353,7 @@ pub fn start_price_scheduler(app: AppHandle, state: RefreshState) {
 fn run_price_check_cycle(app: &AppHandle, pool: &SqlitePool) -> (usize, usize) {
     let mut rows: Vec<(i64, String, i64, String)> = tauri::async_runtime::block_on(async {
         let _ = ensure_unseen_change_column(pool).await;
+        let _ = ensure_rating_column(pool).await;
 
         let session = sqlx::query_as::<_, (i64,)>("SELECT user_id FROM sessions LIMIT 1")
             .fetch_optional(pool)
@@ -496,6 +521,7 @@ pub struct ProductDetails {
     pub min_price: i64,
     pub max_price: i64,
     pub history: Vec<PriceHistoryPoint>,
+    pub rating: Option<f64>,
 }
 
 async fn fetch_product_details(
@@ -503,20 +529,8 @@ async fn fetch_product_details(
     user_id: i64,
     pool: &SqlitePool,
 ) -> Result<ProductDetails, String> {
-    let row = sqlx::query_as::<
-        _,
-        (
-            i64,
-            String,
-            String,
-            String,
-            i64,
-            Option<i64>,
-            String,
-            Option<String>,
-            String,
-        ),
-    >(
+    ensure_rating_column(pool).await?;
+    let row = sqlx::query_as::<_, (i64, String, String, String, i64, Option<i64>, String, Option<String>, String, Option<f64>)>(
         "SELECT
             p.id,
             p.name,
@@ -526,10 +540,11 @@ async fn fetch_product_details(
             p.target_price,
             p.currency,
             p.image_url,
-            p.created_at
+            p.created_at,
+            p.rating
          FROM products p
          JOIN stores s ON s.id = p.store_id
-         WHERE p.id = ? AND p.user_id = ?",
+         WHERE p.id = ? AND p.user_id = ?"
     )
     .bind(id)
     .bind(user_id)
@@ -542,7 +557,7 @@ async fn fetch_product_details(
         "SELECT id, price, recorded_at AS checked_at
          FROM price_history
          WHERE product_id = ?
-         ORDER BY id ASC",
+         ORDER BY id ASC"
     )
     .bind(id)
     .fetch_all(pool)
@@ -550,19 +565,21 @@ async fn fetch_product_details(
     .map_err(|e| e.to_string())?;
 
     if history.is_empty() {
-        sqlx::query("INSERT INTO price_history (product_id, price, recorded_at) VALUES (?, ?, ?)")
-            .bind(id)
-            .bind(row.4)
-            .bind(&row.8)
-            .execute(pool)
-            .await
-            .map_err(|e| e.to_string())?;
+        sqlx::query(
+            "INSERT INTO price_history (product_id, price, recorded_at) VALUES (?, ?, ?)"
+        )
+        .bind(id)
+        .bind(row.4)
+        .bind(&row.8)
+        .execute(pool)
+        .await
+        .map_err(|e| e.to_string())?;
 
         history = sqlx::query_as::<_, PriceHistoryPoint>(
             "SELECT id, price, recorded_at AS checked_at
              FROM price_history
              WHERE product_id = ?
-             ORDER BY id ASC",
+             ORDER BY id ASC"
         )
         .bind(id)
         .fetch_all(pool)
@@ -582,16 +599,8 @@ async fn fetch_product_details(
         }
     }
 
-    let min_price = filtered_history
-        .iter()
-        .map(|h| h.price)
-        .min()
-        .unwrap_or(row.4);
-    let max_price = filtered_history
-        .iter()
-        .map(|h| h.price)
-        .max()
-        .unwrap_or(row.4);
+    let min_price = filtered_history.iter().map(|h| h.price).min().unwrap_or(row.4);
+    let max_price = filtered_history.iter().map(|h| h.price).max().unwrap_or(row.4);
 
     Ok(ProductDetails {
         id: row.0,
@@ -606,6 +615,7 @@ async fn fetch_product_details(
         min_price,
         max_price,
         history: filtered_history,
+        rating: row.9,
     })
 }
 
@@ -642,6 +652,7 @@ pub async fn refresh_product(
     pool: State<'_, SqlitePool>,
 ) -> Result<ProductDetails, String> {
     let pool = pool.inner();
+    let _ = ensure_rating_column(pool).await;
 
     let (user_id,) = sqlx::query_as::<_, (i64,)>("SELECT user_id FROM sessions LIMIT 1")
         .fetch_optional(pool)
@@ -675,6 +686,7 @@ pub async fn refresh_product(
         "UPDATE products
         SET current_price = ?,
             image_url = COALESCE(image_url, ?),
+            rating = COALESCE(?, rating),
             has_unseen_change = CASE
                 WHEN current_price != ? THEN 1
                 ELSE has_unseen_change
@@ -688,6 +700,7 @@ pub async fn refresh_product(
     )
     .bind(parsed.price)
     .bind(&parsed.image_url)
+    .bind(parsed.rating)
     .bind(parsed.price)
     .bind(id)
     .bind(user_id)
