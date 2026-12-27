@@ -21,6 +21,7 @@ struct WebViewPayload {
     price: Option<i64>,
     image_url: Option<String>,
     error: Option<String>,
+    rating: Option<f64>
 }
 
 fn extract_nm_id(raw_url: &str) -> Result<u64, String> {
@@ -70,6 +71,38 @@ const INIT_SCRIPT: &str = r#"
     return q ? Number(q) : 0;
   };
 
+  window.__wbFindProductImg = (id) => {
+  const idStr = id ? String(id) : "";
+  const imgs = Array.from(document.querySelectorAll("img"));
+
+  // 1. Точное попадание по артикулу в URL и /images/ (например, basket-27.wbbasket.ru/.../495729631/images/c516x688/1.webp)
+  for (const img of imgs) {
+    const raw = img.currentSrc || img.src || img.getAttribute("data-src") || "";
+    const src = raw.startsWith("//") ? "https:" + raw : raw;
+    if (!src || !src.startsWith("https://")) continue;
+    const u = src.toLowerCase();
+    if (u.includes(".svg") || u.includes("/site/i/") || u.includes("marketplace-og") || u.includes("logo")) continue;
+    if (idStr && u.includes(`/${idStr}/images/`)) return src;
+  }
+
+  // 2. Fallback: любой wbbasket.ru с путём товара /images/big|c516x688|c246x328/
+  for (const img of imgs) {
+    const raw = img.currentSrc || img.src || img.getAttribute("data-src") || "";
+    const src = raw.startsWith("//") ? "https:" + raw : raw;
+    if (!src || !src.startsWith("https://")) continue;
+    const u = src.toLowerCase();
+    if (u.includes(".svg") || u.includes("/site/i/") || u.includes("marketplace-og") || u.includes("logo")) continue;
+    if (
+      u.includes("wbbasket.ru") &&
+      (u.includes("/images/c516x688/") || u.includes("/images/big/") || u.includes("/images/c246x328/"))
+    ) {
+      return src;
+    }
+  }
+
+  return null;
+};
+
   window.__wbSendResult = (obj) => {
     if (window.__wbResultSent) return;
     window.__wbResultSent = true;
@@ -102,18 +135,20 @@ const INIT_SCRIPT: &str = r#"
       const name = seller
         ? seller + " / " + cleanTitle
         : cleanTitle;
+      const rawRating = Number(item.reviewRating ?? item.nmReviewRating ?? item.rating ?? 0);
+      const rating = Number.isFinite(rawRating) && rawRating > 0 && rawRating <= 5
+        ? Math.round(rawRating * 10) / 10
+        : null;
 
-      window.__wbCapturedProduct = { nm_id: nmId, name, price };
+      window.__wbCapturedProduct = { nm_id: nmId, name, price, rating };
 
-      // Сразу отдаём результат, не дожидаясь загрузки всех картинок и PageLoadEvent::Finished
       setTimeout(() => {
         if (window.__wbResultSent) return;
-        const img =
-          document.querySelector('meta[property="og:image"]')?.content ||
-          document.querySelector('img[src*="wbbasket.ru"]')?.src ||
-          null;
-        window.__wbSendResult({ nm_id: nmId, name, price, image_url: img });
-      }, 80);
+        const img = typeof window.__wbFindProductImg === "function"
+          ? window.__wbFindProductImg(nmId)
+          : null;
+        window.__wbSendResult({ nm_id: nmId, name, price, image_url: img, rating });
+      }, 150);
     } catch (_) {}
   };
 
@@ -163,10 +198,90 @@ const PAGE_SCRIPT: &str = r#"
   const m = location.pathname.match(/\/catalog\/(\d+)/);
   const nmId = m ? Number(m[1]) : null;
 
-  const getImage = () =>
-    document.querySelector('meta[property="og:image"]')?.content ||
-    document.querySelector('img[src*="wbbasket.ru"]')?.src ||
-    null;
+  const normalizeWbUrl = (raw) => {
+    if (!raw || typeof raw !== "string") return null;
+    const trimmed = raw.trim();
+    if (trimmed.startsWith("//")) return "https:" + trimmed;
+    if (trimmed.startsWith("http://")) return "https://" + trimmed.slice(7);
+    return trimmed;
+  };
+
+  const isBadWbImage = (url) => {
+    if (!url || !url.startsWith("https://")) return true;
+    const u = url.toLowerCase();
+    return (
+      u.includes("/site/i/") ||
+      u.includes("marketplace-og") ||
+      u.includes("og-win") ||
+      u.includes("logo") ||
+      u.includes("icon") ||
+      u.includes("favicon") ||
+      u.includes("sprite") ||
+      u.includes("avatar") ||
+      u.includes("placeholder") ||
+      u.includes("no-photo") ||
+      u.includes(".svg")
+    );
+  };
+
+  const getProductImage = (nmId) => {
+    const idStr = nmId ? String(nmId) : "";
+
+    const imgs = Array.from(document.querySelectorAll("img"));
+    const candidates = imgs
+      .map((img) => {
+        const rawSrc =
+          img.currentSrc ||
+          img.src ||
+          img.getAttribute("data-src") ||
+          img.getAttribute("data-orig-src") ||
+          "";
+        const src = normalizeWbUrl(rawSrc);
+        if (!src || isBadWbImage(src)) return null;
+
+        const rect = img.getBoundingClientRect
+          ? img.getBoundingClientRect()
+          : { width: 0, height: 0 };
+        const natW = img.naturalWidth || rect.width || 0;
+        const natH = img.naturalHeight || rect.height || 0;
+        const inHeaderOrNav = Boolean(img.closest("header, nav, footer"));
+        const onBasket = src.includes("wbbasket.ru");
+        const matchesNm = idStr ? src.includes(`/${idStr}/`) : false;
+        const isProductImagePath =
+          src.includes("/images/big/") ||
+          src.includes("/images/c516x688/") ||
+          src.includes("/images/c246x328/") ||
+          src.includes("/images/tm/");
+
+        if (natW > 0 && natH > 0 && Math.max(natW, natH) < 100 && !matchesNm) {
+          return null;
+        }
+
+        let score = 0;
+        if (matchesNm) score += 60;
+        if (isProductImagePath) score += 30;
+        if (onBasket) score += 20;
+        if (!inHeaderOrNav) score += 15;
+        if (natW >= 200 && natH >= 200) score += 20;
+
+        return { src, score };
+      })
+      .filter(Boolean)
+      .sort((a, b) => b.score - a.score);
+
+    if (candidates.length > 0) {
+      return candidates[0].src;
+    }
+
+    const og = normalizeWbUrl(
+      document.querySelector('meta[property="og:image"]')?.content || ""
+    );
+    if (og && !isBadWbImage(og)) {
+      return og;
+    }
+
+    return null;
+  };
 
   const send = (obj) => {
     if (typeof window.__wbSendResult === "function") {
@@ -182,7 +297,15 @@ const PAGE_SCRIPT: &str = r#"
     if (window.__wbResultSent) return;
     if (window.__wbCapturedProduct) {
       const data = window.__wbCapturedProduct;
-      send({ name: data.name, price: data.price, image_url: getImage() });
+      const img = typeof window.__wbFindProductImg === "function"
+        ? window.__wbFindProductImg(nmId)
+        : null;
+      send({
+        name: data.name,
+        price: data.price,
+        image_url: img,
+        rating: data.rating ?? getRating(),
+      });
       return;
     }
     await sleep(120);
@@ -228,6 +351,17 @@ const PAGE_SCRIPT: &str = r#"
     '[class*="finalPrice"]'
   ];
 
+  const getRating = () => {
+    const el = document.querySelector(
+    '[class*="productReviewRating"], [class*="address-rate-mini"], [data-link*="feedbacks"]'
+    );
+    if (!el) return null;
+    const m = (el.innerText || "").replace(",", ".").match(/\b(1-4?|5(?:.0{1,2})?)\b/);
+    if (!m) return null;
+    const v = parseFloat(m[1]);
+    return Number.isFinite(v) && v > 0 && v <= 5 ? Math.round(v * 10) / 10 : null;
+  };
+
   for (const sel of priceSelectors) {
     const el = document.querySelector(sel);
     if (el) {
@@ -246,7 +380,13 @@ const PAGE_SCRIPT: &str = r#"
     return;
   }
 
-  send({ name, price, image_url: getImage() });
+  const debugImgs = Array.from(document.querySelectorAll("img")).map((i) => ({
+    src: i.currentSrc || i.src || (i.dataset && i.dataset.src) || "",
+    w: i.naturalWidth || 0,
+    h: i.naturalHeight || 0,
+  }));
+
+  send({ name, price, image_url: getImage(), rating: getRating() });
 })();
 "#;
 
@@ -357,11 +497,13 @@ impl WbSession {
                 "WB PARSED: id={}, name='{}', price={} копеек",
                 nm_id, name, price
             );
+            let safe_rating = payload.rating.filter(|&r| r.is_finite() && r > 0.0 && r <= 5.0);
 
             return Ok(ParsedProduct {
                 name,
                 price,
                 image_url: payload.image_url,
+                rating: safe_rating,
             });
         }
     }
