@@ -20,6 +20,7 @@ struct OzonWebViewPayload {
     price: Option<i64>,
     image_url: Option<String>,
     error: Option<String>,
+    rating: Option<f64>,
 }
 
 fn normalize_ozon_url(raw_url: &str) -> Result<Url, String> {
@@ -86,10 +87,13 @@ const OZON_INIT_SCRIPT: &str = r#"
   const extractFromWidgetStates = (widgetStates) => {
     if (!widgetStates || typeof widgetStates !== "object") return null;
 
+    window.__ozonLastWidgetKeys = Object.keys(widgetStates);
+
     let name = null;
     let price = null;
     let image = null;
     let outOfStock = false;
+    let rating = null;
 
     for (const [key, rawVal] of Object.entries(widgetStates)) {
       let data = rawVal;
@@ -102,7 +106,15 @@ const OZON_INIT_SCRIPT: &str = r#"
         if (typeof data.title === "string" && data.title.trim()) {
           name = data.title.trim();
         }
-      } else if (key.startsWith("webPrice")) {
+      } else if (
+        key.startsWith("webReviewProductScore") || key.startsWith("webSingleProductScore")
+      ) {
+        const rawR = Number(data.rating ?? data.score ?? data.totalScore ?? 0);
+        if (Number.isFinite(rawR) && rawR > 0 && rawR <= 5) {
+          rating = Math.round(rawR * 10) / 10;
+        }
+      }
+      else if (key.startsWith("webPrice")) {
         if (data.isAvailable === false) {
           outOfStock = true;
         }
@@ -126,7 +138,7 @@ const OZON_INIT_SCRIPT: &str = r#"
       return { error: "Товар закончился на Ozon" };
     }
     if (name && price) {
-      return { name, price, image_url: image };
+      return { name, price, image_url: image, rating };
     }
     return null;
   };
@@ -155,6 +167,7 @@ const OZON_INIT_SCRIPT: &str = r#"
           name: res.name,
           price: res.price,
           image_url: img && img.startsWith("https://") ? img : null,
+          rating: res.rating ?? null,
         });
       }, 100);
     } catch (_) {}
@@ -225,6 +238,52 @@ const OZON_PAGE_SCRIPT: &str = r#"
     return Number.isFinite(num) && num > 0 ? Math.round(num * 100) : null;
   };
 
+  const getDomRating = () => {
+    // 1. Сначала ищем в известных виджетах и ссылках на отзывы
+    const containers = document.querySelectorAll(
+      '[data-widget="webSingleProductScore"], [data-widget="webReviewProductScore"], a[href*="section-reviews"], a[href*="reviews"]'
+    );
+    for (const el of containers) {
+      const m = (el.innerText || "")
+        .replace(",", ".")
+        .match(/(?:^|[^\d.])([1-4]\.\d|5(?:\.0)?)(?!\d)/);
+      if (m) {
+        const v = parseFloat(m[1]);
+        if (Number.isFinite(v) && v > 0 && v <= 5) return Math.round(v * 10) / 10;
+      }
+    }
+
+    // 2. Запасной поиск по формату "4.8 • 73 отзыва" (как в твоём div)
+    const candidates = document.querySelectorAll('div, span, a');
+    for (const el of candidates) {
+      if (el.children.length > 2) continue;
+      const text = (el.innerText || "").trim();
+      if (!text || text.length > 40) continue;
+
+      // Ищем строку вида "4.8 • 73 отзыва" / "4,8 · 12 отзывов" / "4.8 • 1 оценка"
+      const m = text
+        .replace(",", ".")
+        .match(/^([1-4]\.\d|5(?:\.0)?)\s*[•·]\s*\d+/);
+      if (m) {
+        const v = parseFloat(m[1]);
+        if (Number.isFinite(v) && v > 0 && v <= 5) return Math.round(v * 10) / 10;
+      }
+    }
+
+    return null;
+  };
+
+  const debugRatingHints = () => {
+    const keys = window.__ozonLastWidgetKeys || [];
+    const reviewTexts = Array.from(
+      document.querySelectorAll('[data-widget*="Review"], [data-widget*="Score"], [data-widget*="Rating"], a[href*="reviews"]')
+    )
+      .map((el) => (el.innerText || "").trim().replace(/\s+/g, " "))
+      .filter(Boolean)
+      .slice(0, 8);
+    return { keys, reviewTexts };
+  };
+
   const getImage = () => {
     const src =
       document.querySelector('meta[property="og:image"]')?.content ||
@@ -236,6 +295,7 @@ const OZON_PAGE_SCRIPT: &str = r#"
   const tryReadSsrStates = () => {
     let name = null;
     let price = null;
+    let rating = null;
     let outOfStock = false;
 
     const headEl = document.querySelector('[id^="state-webProductHeading"][data-state]');
@@ -256,12 +316,27 @@ const OZON_PAGE_SCRIPT: &str = r#"
       } catch (_) {}
     }
 
+    const scoreEl = document.querySelector(
+      '[id^="state-webSingleProductScore"][data-state], [id^="state-webReviewProductScore"][data-state]'
+    );
+    if (scoreEl) {
+      try {
+        const d = JSON.parse(scoreEl.getAttribute("data-state") || "{}");
+        const rawR = parseFloat(
+          String(d.rating ?? d.score ?? d.totalScore ?? "0").replace(",", ".")
+        );
+        if (Number.isFinite(rawR) && rawR > 0 && rawR <= 5) {
+          rating = Math.round(rawR * 10) / 10;
+        }
+      } catch (_) {}
+    }
+
     if (document.querySelector('[data-widget="webOutOfStock"]')) {
       outOfStock = true;
     }
 
     if (outOfStock && !price) return { error: "Товар закончился на Ozon" };
-    if (name && price) return { name, price, image_url: getImage() };
+    if (name && price) return { name, price, image_url: getImage(), rating: rating ?? getDomRating(), }
     return null;
   };
 
@@ -275,10 +350,19 @@ const OZON_PAGE_SCRIPT: &str = r#"
             const offer = Array.isArray(item.offers) ? item.offers[0] : item.offers;
             const num = parseFloat(String(offer?.price || "").replace(",", "."));
             if (Number.isFinite(num) && num > 0) {
+              const rawR = parseFloat(
+                String(item.aggregateRating?.ratingValue ?? "0").replace(",", ".")
+              );
+              const rating =
+                Number.isFinite(rawR) && rawR > 0 && rawR <= 5
+                  ? Math.round(rawR * 10) / 10
+                  : getDomRating();
+
               return {
                 name: String(item.name).trim(),
                 price: Math.round(num * 100),
                 image_url: getImage(),
+                rating,
               };
             }
           }
@@ -293,7 +377,9 @@ const OZON_PAGE_SCRIPT: &str = r#"
 
     if (window.__ozonCapturedProduct) {
       const d = window.__ozonCapturedProduct;
-      send({ name: d.name, price: d.price, image_url: d.image_url || getImage() });
+      const hints = debugRatingHints();
+      console.log("OZON_RATING_DEBUG:", JSON.stringify(hints));
+      send({ name: d.name, price: d.price, image_url: d.image_url || getImage(), rating: d.rating ?? getDomRating(), });
       return;
     }
 
@@ -311,7 +397,9 @@ const OZON_PAGE_SCRIPT: &str = r#"
       if (window.__ozonResultSent) return;
       if (window.__ozonCapturedProduct) {
         const d = window.__ozonCapturedProduct;
-        send({ name: d.name, price: d.price, image_url: d.image_url || getImage() });
+        const hints = debugRatingHints();
+        console.log("OZON_RATING_DEBUG:", JSON.stringify(hints));
+        send({ name: d.name, price: d.price, image_url: d.image_url || getImage(), rating: d.rating ?? getDomRating(), });
         return;
       }
       const ssrLate = tryReadSsrStates();
@@ -404,7 +492,9 @@ const OZON_PAGE_SCRIPT: &str = r#"
     return;
   }
 
-  send({ name, price, image_url: getImage() });
+  const hints = debugRatingHints();
+  console.log("OZON_RATING_DEBUG:", JSON.stringify(hints));
+  send({ name, price, image_url: getImage(), rating: getDomRating() });
 })();
 "#;
 
@@ -536,13 +626,18 @@ impl OzonSession {
             .ok_or("Не удалось получить цену товара на Ozon")?;
 
         let safe_image = payload.image_url.filter(|img| img.starts_with("https://"));
+        let safe_rating = payload.rating.filter(|&r| r.is_finite() && r > 0.0 && r <= 5.0);
 
-        println!("OZON PARSED: name='{}', price={} копеек", name, price);
+        println!(
+            "OZON PARSED: name='{}', price={} копеек, rating={:?}",
+            name, price, safe_rating
+        );
 
         Ok(ParsedProduct {
             name,
             price,
             image_url: safe_image,
+            rating: safe_rating,
         })
     }
 }

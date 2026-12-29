@@ -20,6 +20,7 @@ export type ProductDetails = {
   min_price: number;
   max_price: number;
   history: PriceHistoryPoint[];
+  rating: number | null;
 };
 
 type Props = {
@@ -439,6 +440,15 @@ useEffect(() => {
                 {hasSeparateSeller && parsedTitle && (
                   <span className="fe-details-seller-pill">
                     {parsedTitle.seller}
+                  </span>
+                )}
+
+                {details.rating !== null && (
+                  <span className="fe-details-rating-pill" title="Рейтинг товара">
+                    <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                      <path d="M8 1.8l1.85 3.75 4.14.6-3 2.92.71 4.12L8 11.24 4.3 13.19l.71-4.12-3-2.92 4.14-.6L8 1.8Z" />
+                    </svg>
+                    <span>{details.rating.toFixed(1)}</span>
                   </span>
                 )}
               </div>

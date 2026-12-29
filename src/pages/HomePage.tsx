@@ -38,6 +38,7 @@ type Product = {
   is_pinned: boolean;
   image_url: string | null;
   has_unseen_change: boolean;
+  rating: number | null;
 };
 
 type DetectedStore = {
@@ -1143,6 +1144,13 @@ function openAddModal() {
                                       </span>
                                       <span className="fe-card-platform">
                                         {product.store_name}
+                                        {product.rating !== null && (
+                                          <span className="fe-card-rating">
+                                            {" · "}
+                                            <span className="fe-rating-star">★</span>{" "}
+                                            {product.rating.toFixed(1)}
+                                          </span>
+                                        )}
                                       </span>
                                     </div>
                                   </div>

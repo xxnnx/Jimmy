@@ -5677,3 +5677,36 @@
   background: rgba(10, 10, 13, 0.055);
   border-color: rgba(10, 10, 13, 0.36);
 }
+
+.fe-card-rating {
+  font-variant-numeric: tabular-nums;
+}
+
+.fe-rating-star {
+  color: #f59e0b;
+}
+
+.fe-details-rating-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: #fbbf24;
+  background: rgba(245, 158, 11, 0.14);
+  border: 1px solid rgba(245, 158, 11, 0.3);
+}
+
+.fe-home[data-theme="light"] .fe-details-rating-pill {
+  color: #b45309;
+  background: rgba(245, 158, 11, 0.14);
+  border-color: rgba(217, 119, 6, 0.32);
+}
+
+.fe-details-rating-pill svg {
+  width: 11px;
+  height: 11px;
+}
