@@ -22,7 +22,9 @@ type RefreshStatus = {
   is_checking: boolean;
   last_checked_at: number | null;
   checked_count: number;
+  total_count: number;
   updated_count: number;
+  avg_item_ms: number;
 };
 
 type Product = {
@@ -63,6 +65,14 @@ function getStoreVariant(parserType: string, storeName: string) {
     return "letu";
   }
   return "default";
+}
+
+function formatEta(seconds: number): string {
+  if (seconds <= 1) return "~1 сек";
+  if (seconds < 60) return `~${seconds} сек`;
+  const mins = Math.floor(seconds / 60);
+  const secs = seconds % 60;
+  return secs > 0 ? `~${mins} мин ${secs} сек` : `~${mins} мин`;
 }
 
 function detectStoreFromUrl(rawUrl: string): DetectedStore | null {
@@ -132,66 +142,6 @@ function AlertEyeIcon() {
       />
       <path d="M19 38c6.5-8 19.5-8 26 0-6.5 8-19.5 8-26 0Z" fill="#ffffff"/>
       <ellipse cx="32" cy="38" rx="2.7" ry="4.4" fill="#050507" />
-    </svg>
-  );
-}
-
-function ScannerMark() {
-  return (
-    <svg viewBox="0 0 120 120" className="fe-banner-mark" aria-hidden="true">
-      <path
-        d="M20 42V26a6 6 0 0 1 6-6h16M78 20h16a6 6 0 0 1 6 6v16M100 78v16a6 6 0 0 1-6 6H78M42 100H26a6 6 0 0 1-6-6V78"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="8"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <circle
-        cx="60"
-        cy="60"
-        r="21"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="7.5"
-      />
-      <line
-        x1="60"
-        y1="31"
-        x2="60"
-        y2="43"
-        stroke="currentColor"
-        strokeWidth="6.5"
-        strokeLinecap="round"
-      />
-      <line
-        x1="60"
-        y1="77"
-        x2="60"
-        y2="89"
-        stroke="currentColor"
-        strokeWidth="6.5"
-        strokeLinecap="round"
-      />
-      <line
-        x1="31"
-        y1="60"
-        x2="43"
-        y2="60"
-        stroke="currentColor"
-        strokeWidth="6.5"
-        strokeLinecap="round"
-      />
-      <line
-        x1="77"
-        y1="60"
-        x2="89"
-        y2="60"
-        stroke="currentColor"
-        strokeWidth="6.5"
-        strokeLinecap="round"
-      />
-      <circle cx="60" cy="60" r="6.5" className="fe-banner-core" />
     </svg>
   );
 }
@@ -677,6 +627,18 @@ function openAddModal() {
     setPupilOffset({ x: 0, y: 0 });
   }
 
+  const checkTotal = refreshStatus?.total_count ?? 0;
+  const checkDone = refreshStatus?.checked_count ?? 0;
+  const checkPct =
+    checkTotal > 0 ? Math.min(100, Math.round((checkDone / checkTotal) * 100)) : 0;
+  const remainingItems = Math.max(0, checkTotal - checkDone);
+  const etaSeconds = Math.ceil(
+    (remainingItems * (refreshStatus?.avg_item_ms || 2500)) / 1000
+  );
+  const isCheckingProgress = Boolean(
+    refreshStatus?.is_checking && checkTotal > 0
+  );
+
   return (
     <main
       className="fe-home"
@@ -819,102 +781,195 @@ function openAddModal() {
                 <p className="fe-home-error">{error}</p>
               )} */}
               <h1>Добро пожаловать, {user?.username}!</h1>
-              <div className="fe-promo-banner">
-                <div className="fe-promo-visual">
-                  <ScannerMark />
-                </div>
-
-                <div className="fe-promo-body">
-                  <div className="fe-promo-title-row">
-                    <h2 className="fe-promo-title">Мониторинг цен</h2>
-                    <span className="fe-promo-badge">
-                      {refreshStatus?.is_checking ? "ПРОВЕРКА" : "АВТО · 1Ч"}
-                    </span>
-                  </div>
-                  <p className="fe-promo-text">
-                    Добавь ссылку на товар — джимми сам отследит изменения цены.
-                  </p>
-                </div>
-
-                <div className="fe-promo-right">
-                  <div
-                    className="fe-banner-timer-box"
-                    title="Время до следующей автоматической проверки"
+              <div
+                className={`fe-promo-banner fe-whop-banner ${
+                  refreshStatus?.is_checking ? "is-checking" : ""
+                }`}
+              >
+                {/* Верхняя 3D-сцена с сеткой, прожектором, плитками магазинов и словом Watch */}
+                <div className="fe-whop-stage" aria-hidden="true">
+                  <svg
+                    viewBox="0 0 900 130"
+                    preserveAspectRatio="xMidYMid slice"
+                    className="fe-whop-grid-svg"
                   >
-                    <div className="fe-banner-timer-info">
-                      <span className="fe-banner-timer-label">
-                        {refreshStatus?.is_checking
-                          ? "ОБНОВЛЯЕМ ЦЕНЫ"
-                          : "СЛЕД. ПРОВЕРКА"}
-                      </span>
-                      <span className="fe-banner-timer-value">
-                        {refreshStatus?.is_checking ? "•••" : countdown}
-                      </span>
+                    {/* Лучи сетки перспективы из верхней точки схода */}
+                    <g stroke="rgba(255,255,255,0.065)" strokeWidth="1">
+                      <line x1="450" y1="-25" x2="-40" y2="135" />
+                      <line x1="450" y1="-25" x2="90" y2="135" />
+                      <line x1="450" y1="-25" x2="215" y2="135" />
+                      <line x1="450" y1="-25" x2="335" y2="135" />
+                      <line x1="450" y1="-25" x2="450" y2="135" />
+                      <line x1="450" y1="-25" x2="565" y2="135" />
+                      <line x1="450" y1="-25" x2="685" y2="135" />
+                      <line x1="450" y1="-25" x2="810" y2="135" />
+                      <line x1="450" y1="-25" x2="940" y2="135" />
+                      <line x1="0" y1="26" x2="900" y2="26" />
+                      <line x1="0" y1="54" x2="900" y2="54" />
+                      <line x1="0" y1="88" x2="900" y2="88" />
+                    </g>
+
+                    {/* Звёздочки-искры на полу */}
+                    <g fill="rgba(255,255,255,0.28)">
+                      <path d="M232 68l2 5 5 2-5 2-2 5-2-5-5-2 5-2 2-5Z" />
+                      <path d="M645 96l2.4 6 6 2.4-6 2.4-2.4 6-2.4-6-6-2.4 6-2.4 2.4-6Z" />
+                      <path d="M326 24l1.6 4 4 1.6-4 1.6-1.6 4-1.6-4-4-1.6 4-1.6 1.6-4Z" />
+                      <path d="M598 30l1.6 4 4 1.6-4 1.6-1.6 4-1.6-4-4-1.6 4-1.6 1.6-4Z" />
+                    </g>
+                  </svg>
+
+                  {/* Прожектор и объёмные лучи сверху */}
+                  <div className="fe-whop-rays" />
+                  <div className="fe-whop-emitter">
+                    <span className="fe-whop-wing is-left" />
+                    <span className="fe-whop-wing is-right" />
+                    <span className="fe-whop-core" />
+                  </div>
+
+                  {/* Главное 3D-слово в перспективе */}
+                  <div className="fe-whop-word-wrap">
+                    <span className="fe-whop-word">JIMMY</span>
+                  </div>
+
+                  <div className="fe-whop-stage-fade" />
+                </div>
+
+                {/* Нижняя тёмная панель с текстом, таймером и кнопкой */}
+                <div className="fe-whop-bottom">
+                  <div className="fe-promo-main-row">
+                    <div className="fe-promo-body">
+                      <div className="fe-promo-title-row">
+                        <h2 className="fe-promo-title">Мониторинг цен</h2>
+                      </div>
+                      <p className="fe-promo-text">
+                        Добавь ссылку на товар — джимми сам отследит изменения
+                        цены.
+                      </p>
                     </div>
 
-                    <button
-                      type="button"
-                      className="fe-banner-refresh-btn"
-                      onClick={handleCheckPricesNow}
-                      disabled={
-                        refreshStatus?.is_checking || products.length === 0
-                      }
-                      title="Проверить цены сейчас"
-                      aria-label="Проверить цены сейчас"
-                    >
-                      <svg
-                        viewBox="0 0 16 16"
-                        className={
-                          refreshStatus?.is_checking ? "is-spinning" : ""
-                        }
-                        fill="none"
-                        aria-hidden="true"
+                    <div className="fe-promo-right">
+                      <div
+                        className="fe-banner-timer-box"
+                        title="Время до следующей автоматической проверки"
                       >
-                        <path
-                          d="M13.5 8a5.5 5.5 0 1 1-1.35-3.6M13.5 2.5v2.4h-2.4"
-                          stroke="currentColor"
-                          strokeWidth="1.5"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        />
-                      </svg>
-                    </button>
+                        <div className="fe-banner-timer-info">
+                          <span className="fe-banner-timer-label">
+                            {refreshStatus?.is_checking
+                              ? "ПРОВЕРЯЕМ"
+                              : "СЛЕД. ПРОВЕРКА"}
+                          </span>
+                          <span className="fe-banner-timer-value">
+                            {isCheckingProgress ? "•••" : countdown}
+                          </span>
+                        </div>
+
+                        <button
+                          type="button"
+                          className="fe-banner-refresh-btn"
+                          onClick={handleCheckPricesNow}
+                          disabled={
+                            refreshStatus?.is_checking || products.length === 0
+                          }
+                          title="Проверить цены сейчас"
+                          aria-label="Проверить цены сейчас"
+                        >
+                          <svg
+                            viewBox="0 0 16 16"
+                            className={
+                              refreshStatus?.is_checking ? "is-spinning" : ""
+                            }
+                            fill="none"
+                            aria-hidden="true"
+                          >
+                            <path
+                              d="M13.5 8a5.5 5.5 0 1 1-1.35-3.6M13.5 2.5v2.4h-2.4"
+                              stroke="currentColor"
+                              strokeWidth="1.5"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            />
+                          </svg>
+                        </button>
+                      </div>
+
+                      <button
+                        type="button"
+                        className="fe-promo-btn"
+                        onClick={openAddModal}
+                      >
+                        <svg
+                          viewBox="0 0 180 68"
+                          preserveAspectRatio="none"
+                          className="fe-promo-btn-shape"
+                          aria-hidden="true"
+                        >
+                          <path
+                            d="M10 36C9 20 12 10 26 9c14-1 26 4 42 3 16-1 20-7 36-6 16 1 22 6 38 5 16-1 28 0 30 11 2 9-5 13-2 23 2 9-5 15-20 14-15-1-25-5-40-3-15 2-20 7-36 6-16-1-24-7-40-5-16 2-23-5-24-21Z"
+                            className="fe-promo-btn-fill"
+                          />
+                        </svg>
+
+                        <span className="fe-promo-btn-content">
+                          <span>Добавить</span>
+                          <svg
+                            viewBox="0 0 16 16"
+                            className="fe-promo-btn-icon"
+                            fill="none"
+                            aria-hidden="true"
+                          >
+                            <path
+                              d="M8 3.2v9.6M3.2 8h9.6"
+                              stroke="currentColor"
+                              strokeWidth="2"
+                              strokeLinecap="round"
+                            />
+                          </svg>
+                        </span>
+                      </button>
+                    </div>
                   </div>
 
-                  <button
-                    type="button"
-                    className="fe-promo-btn"
-                    onClick={openAddModal}
+                  {/* Плавный бабл прогресс-бара */}
+                  <div
+                    className={`fe-banner-progress-collapse ${
+                      isCheckingProgress ? "is-open" : ""
+                    }`}
+                    aria-hidden={!isCheckingProgress}
                   >
-                    <svg
-                      viewBox="0 0 180 68"
-                      preserveAspectRatio="none"
-                      className="fe-promo-btn-shape"
-                      aria-hidden="true"
-                    >
-                      <path
-                        d="M10 36C9 20 12 10 26 9c14-1 26 4 42 3 16-1 20-7 36-6 16 1 22 6 38 5 16-1 28 0 30 11 2 9-5 13-2 23 2 9-5 15-20 14-15-1-25-5-40-3-15 2-20 7-36 6-16-1-24-7-40-5-16 2-23-5-24-21Z"
-                        className="fe-promo-btn-fill"
-                      />
-                    </svg>
+                    <div className="fe-banner-progress-inner">
+                      <div className="fe-banner-progress-panel">
+                        <div className="fe-banner-progress-meta">
+                          <div className="fe-banner-progress-left">
+                            <span className="fe-banner-progress-pct">
+                              {checkPct}%
+                            </span>
+                            <span
+                              className="fe-banner-mini-spin"
+                              aria-hidden="true"
+                            />
+                            <span className="fe-banner-progress-state">
+                              Проверка товаров
+                            </span>
+                          </div>
 
-                    <span className="fe-promo-btn-content">
-                      <span>Добавить</span>
-                      <svg
-                        viewBox="0 0 16 16"
-                        className="fe-promo-btn-icon"
-                        fill="none"
-                        aria-hidden="true"
-                      >
-                        <path
-                          d="M8 3.2v9.6M3.2 8h9.6"
-                          stroke="currentColor"
-                          strokeWidth="2"
-                          strokeLinecap="round"
-                        />
-                      </svg>
-                    </span>
-                  </button>
+                          <span className="fe-banner-progress-eta">
+                            {remainingItems > 0
+                              ? `Осталось ${formatEta(etaSeconds)}`
+                              : "Завершение..."}
+                          </span>
+                        </div>
+
+                        <div className="fe-banner-progress-track">
+                          <div
+                            className="fe-banner-progress-fill"
+                            style={{
+                              width: `${Math.max(4, checkPct)}%`,
+                            }}
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
                 </div>
               </div>
 

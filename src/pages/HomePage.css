@@ -2546,16 +2546,6 @@
   color: var(--banner-fg);
 }
 
-.fe-promo-badge {
-  padding: 2px 7px;
-  border-radius: 999px;
-  font-size: 9.5px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  color: var(--banner-btn-fg);
-  background: var(--banner-btn-bg);
-}
-
 .fe-promo-text {
   margin: 3px 0 0;
   font-size: 11.5px;
@@ -5709,4 +5699,394 @@
 .fe-details-rating-pill svg {
   width: 11px;
   height: 11px;
+}
+
+/* Баннер с выезжающим статус-баром прогресса как на референсе */
+.fe-promo-banner {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+}
+
+.fe-promo-main-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+}
+
+@media (max-width: 840px) {
+  .fe-promo-main-row {
+    flex-wrap: wrap;
+  }
+}
+
+.fe-banner-progress-panel {
+  padding: 10px 13px;
+  border-radius: 14px;
+  background: var(--banner-btn-bg);
+  border: 1px solid transparent;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transform: translateY(-6px) scale(0.95);
+  transform-origin: top center;
+  transition: transform 0.38s cubic-bezier(0.34, 1.45, 0.64, 1);
+}
+
+.fe-banner-progress-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12px;
+}
+
+.fe-banner-progress-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.fe-banner-progress-pct {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: #f5f5f7;
+}
+
+.fe-banner-mini-spin {
+  width: 13px;
+  height: 13px;
+  border-radius: 999px;
+  border: 2px solid rgba(52, 211, 153, 0.22);
+  border-top-color: var(--red);
+  flex-shrink: 0;
+  animation: feSpin 0.85s linear infinite;
+}
+
+.fe-banner-progress-state {
+  font-weight: 500;
+  color: #f5f5f7;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fe-banner-progress-eta {
+  flex-shrink: 0;
+  font-size: 11.5px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: rgba(245, 245, 247, 0.68);
+}
+
+.fe-banner-progress-track {
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.fe-banner-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #e9074b 0%, #ff196a 65%, #ffffff 100%);
+  transition: width 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.fe-banner-progress-collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  margin-top: -12px;
+  pointer-events: none;
+  transition:
+    grid-template-rows 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.24s ease,
+    margin-top 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.fe-banner-progress-collapse.is-open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  margin-top: 0;
+  pointer-events: auto;
+}
+
+.fe-banner-progress-inner {
+  overflow: hidden;
+  padding: 2px 0;
+}
+
+.fe-banner-progress-collapse.is-open .fe-banner-progress-panel {
+  transform: translateY(0) scale(1);
+}
+
+/* === Баннер в стиле Whop (3D-сцена + Watch + тёмная панель) === */
+.fe-promo-banner.fe-whop-banner {
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+  border-radius: 18px;
+  background: #0c0c11;
+  border: 1px solid rgba(160, 8, 8, 0.11);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.32);
+}
+
+.fe-home[data-theme="light"] .fe-promo-banner.fe-whop-banner {
+  background: #0d0d13;
+  border-color: var(--banner-btn-fg);
+  box-shadow: 0 12px 28px rgba(10, 10, 13, 0.14);
+}
+
+/* Верхняя 3D-сцена */
+.fe-whop-stage {
+  position: relative;
+  width: 100%;
+  height: 112px;
+  overflow: hidden;
+  background: #09090d;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  display: grid;
+  place-items: center;
+}
+
+.fe-whop-grid-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Большое 3D слово Watch */
+.fe-whop-word-wrap {
+  position: relative;
+  z-index: 2;
+  margin-top: 14px;
+  transform: perspective(240px) rotateX(22deg);
+}
+
+.fe-whop-word {
+  display: inline-block;
+  font-size: clamp(34px, 4.4vw, 48px);
+  font-weight: 900;
+  line-height: 0.95;
+  letter-spacing: -0.04em;
+  background: linear-gradient(
+    180deg,
+    #ffffff 24%,
+    rgba(245, 245, 247, 0.72) 72%,
+    rgba(245, 245, 247, 0.25) 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.65));
+  user-select: none;
+}
+
+.fe-whop-stage-fade {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 26px;
+  background: linear-gradient(to bottom, transparent, #0c0c11);
+  pointer-events: none;
+  z-index: 3;
+}
+
+/* Нижняя тёмная панель с текстом и красным уголком справа снизу */
+.fe-whop-bottom {
+  position: relative;
+  padding: 14px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: transparent;
+}
+
+.fe-whop-banner .fe-promo-title {
+  color: #f5f5f7;
+}
+
+.fe-whop-banner .fe-promo-text {
+  color: rgba(245, 245, 247, 0.68);
+}
+
+.fe-whop-banner {
+  color: #f5f5f7;
+  background: rgba(225, 29, 72, 0.22);
+  border: 1px solid rgba(225, 29, 72, 0.45);
+}
+
+.fe-whop-banner .fe-banner-timer-box {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+}
+
+.fe-whop-banner .fe-banner-timer-label {
+  color: rgba(245, 245, 247, 0.55);
+}
+
+.fe-whop-banner .fe-banner-timer-value {
+  color: #f5f5f7;
+}
+
+.fe-whop-banner .fe-banner-refresh-btn {
+  color: #f5f5f7;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.fe-whop-banner .fe-banner-refresh-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+/* На тёмном баннере кнопка "Добавить" становится акцентной красной */
+.fe-whop-banner .fe-promo-btn {
+  color: #ffffff;
+}
+
+.fe-whop-banner .fe-promo-btn-fill {
+  fill: #e11d48;
+}
+
+.fe-whop-banner .fe-promo-btn:hover .fe-promo-btn-fill {
+  fill: #be123c;
+}
+
+.fe-whop-stage {
+  height: 120px;
+}
+
+.fe-whop-rays {
+  background:
+    conic-gradient(
+      from 154deg at 50% -12%,
+      transparent 0deg,
+      rgba(255, 255, 255, 0.14) 14deg,
+      rgba(225, 29, 72, 0.24) 26deg,
+      rgba(255, 255, 255, 0.12) 38deg,
+      transparent 52deg
+    ),
+    radial-gradient(
+      ellipse 42% 85% at 50% 0%,
+      rgba(225, 29, 72, 0.48) 0%,
+      rgba(255, 90, 54, 0.18) 45%,
+      transparent 78%
+    );
+}
+
+.fe-whop-word-wrap {
+  margin-top: 20px;
+  transform: perspective(100px) rotateX(44deg) scaleY(1.68);
+  transform-origin: 50% 45%;
+}
+
+.fe-whop-word {
+  font-size: clamp(38px, 4.8vw, 54px);
+  font-weight: 900;
+  line-height: 0.9;
+  letter-spacing: -0.045em;
+  background: linear-gradient(
+    180deg,
+    #ffffff 18%,
+    rgba(245, 245, 247, 0.82) 58%,
+    rgba(245, 245, 247, 0.28) 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 18px rgba(255, 255, 255, 0.14));
+}
+
+/* === Узкий баннер с jimmy в приглушённых красных тонах === */
+.fe-promo-banner.fe-whop-banner {
+  margin-top: 14px;
+  border-radius: 16px;
+  overflow: hidden;
+  background: #0b070a;
+  border: 1px solid transparent;
+}
+
+.fe-whop-stage {
+  height: 92px;
+  background-color: #0a0305;
+  background-image:
+    radial-gradient(
+      ellipse 66% 84% at 50% -20%,
+      #0a0305 50%,
+      rgba(120, 16, 46, 0.72) 70%,
+      rgba(225, 29, 72, 0.18) 86%,
+      transparent 100%
+    ),
+    radial-gradient(
+      ellipse 66% 84% at 50% 120%,
+      #0a0305 50%,
+      rgba(120, 16, 46, 0.72) 70%,
+      rgba(225, 29, 72, 0.18) 86%,
+      transparent 100%
+    ),
+    radial-gradient(
+      ellipse 34% 75% at 4% 50%,
+      rgba(255, 205, 212, 0.48) 0%,
+      rgba(244, 63, 94, 0.36) 34%,
+      rgba(190, 18, 60, 0.22) 68%,
+      transparent 100%
+    ),
+    radial-gradient(
+      ellipse 34% 75% at 96% 50%,
+      rgba(255, 205, 212, 0.48) 0%,
+      rgba(244, 63, 94, 0.36) 34%,
+      rgba(190, 18, 60, 0.22) 68%,
+      transparent 100%
+    ),
+    linear-gradient(
+      90deg,
+      #9f1239 0%,
+      #7f122f 26%,
+      #450717 50%,
+      #7f122f 74%,
+      #9f1239 100%
+    );
+  border-bottom: none;
+}
+
+.fe-whop-grid-svg {
+  opacity: 0.34;
+}
+
+.fe-whop-rays,
+.fe-whop-emitter {
+  display: none;
+}
+
+.fe-whop-word-wrap {
+  margin-top: 8px;
+  transform: perspective(95px) rotateX(44deg) scaleY(1.52);
+  transform-origin: 50% 48%;
+}
+
+.fe-whop-word {
+  font-size: clamp(32px, 4vw, 44px);
+  filter: drop-shadow(0 4px 16px rgba(10, 3, 5, 0.9));
+}
+
+.fe-whop-stage-fade {
+  height: 22px;
+  background: linear-gradient(to bottom, transparent, #0b070a);
+}
+
+.fe-whop-bottom {
+  padding: 12px 16px;
+  gap: 10px;
+  background: #0b070a;
+}
+
+.fe-promo-banner {
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+  user-select: none;
 }
