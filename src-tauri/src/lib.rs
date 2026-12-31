@@ -6,6 +6,7 @@ use std::time::Duration;
 use std::sync::atomic::{AtomicBool, Ordering};
 use tauri::menu::{MenuBuilder, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
+use tauri::image::Image;
 
 struct AppExitFlag(AtomicBool);
 
@@ -131,7 +132,7 @@ pub fn run() {
                 .item(&quit_item)
                 .build()?;
 
-            let mut tray_builder = TrayIconBuilder::with_id("main-tray")
+            let tray_builder = TrayIconBuilder::<tauri::Wry>::with_id("main-tray")
                 .tooltip("Jimmy")
                 .menu(&tray_menu)
                 .show_menu_on_left_click(false)
@@ -173,22 +174,24 @@ pub fn run() {
                     }
                 });
 
-            if let Some(icon) = app.default_window_icon() {
-                tray_builder = tray_builder.icon(icon.clone());
-            }
+            let png_bytes = include_bytes!("../icons/tray-icon.png");
+            let decoded = image::load_from_memory_with_format(png_bytes, image::ImageFormat::Png)
+                .expect("не удалось декодировать PNG")
+                .into_rgba8();
 
-            let _tray = tray_builder.build(app)?;
+            let (width, height) = decoded.dimensions();
+            let tray_icon = Image::new_owned(decoded.into_raw(), width, height);
 
-            tauri::async_runtime::block_on(async {
-                let pool = database::init_db().await;
-                app.manage(pool);
-                Ok::<(), Box<dyn std::error::Error>>(())
-            })?;
+            let _tray = tray_builder
+                .icon(tray_icon)
+                .build(app)?;
 
-            commands::products::start_price_scheduler(
-                app.handle().clone(),
-                refresh_state.clone(),
-            );
+            let pool = tauri::async_runtime::block_on(async {
+                database::init_db().await
+            });
+            println!("DB initialized, managing pool...");
+            app.manage(pool);
+            commands::products::start_price_scheduler(app.handle().clone(), refresh_state.clone());
 
             Ok(())
         })
