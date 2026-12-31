@@ -71,27 +71,3 @@
 | :--- | :--- |
 | **[Установка и окружение](./docs/setup.md)** | Пошаговая настройка зависимостей для Windows, macOS перед первым запуском. |
 | **[Архитектура и устройство](./docs/architecture.md)** | Как устроены парсер, фоновый планировщик проверок и работа с SQLite. |
-
-<div align="center">
-
-<h2>Хроники Джимми</h2>
-
-<i>Иллюстрированная история о Джимми — наблюдателе,
-который никогда не перестаёт смотреть.</i>
-</div>
-
-## I. Тот, кто смотрит
-<img width="1152" height="888" alt="972dd4aa-0f98-4c56-aae8-93b3918b3516" src="https://github.com/user-attachments/assets/445bc2d8-e0ab-4b88-8d38-712a1ddf5874" />
-
-
-## II. Когда лес замолчал
-
-<img width="1152" height="889" alt="9e9eb161-7f23-4db9-8b6c-0857b101ae63" src="https://github.com/user-attachments/assets/62efc0bc-17f7-477c-ae4e-d55edeafaad7" />
-
----
-
-<div align="center">
-
-*Джимми смотрит.*
-
-</div>
