@@ -1324,13 +1324,13 @@
   align-items: center;
   gap: 16px;
   margin-top: 8px;
-  font-size: 12px;
+  font-size: 11px;
 }
 
 .fe-details-minmax-item {
   display: inline-flex;
   align-items: baseline;
-  gap: 5px;
+  gap: 2px;
 }
 
 .fe-details-minmax-label {
