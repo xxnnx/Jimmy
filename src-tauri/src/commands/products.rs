@@ -1,6 +1,6 @@
 use sqlx::SqlitePool;
 use std::sync::{Arc, Condvar, Mutex};
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use tauri::State;
 use tauri::{AppHandle, Emitter, Manager};
 use url::Url;
@@ -231,7 +231,9 @@ pub struct RefreshStatus {
     pub is_checking: bool,
     pub last_checked_at: Option<i64>,
     pub checked_count: usize,
+    pub total_count: usize,
     pub updated_count: usize,
+    pub avg_item_ms: u64,
 }
 
 struct RefreshInner {
@@ -239,7 +241,9 @@ struct RefreshInner {
     is_checking: bool,
     last_checked_at: Option<i64>,
     checked_count: usize,
+    total_count: usize,
     updated_count: usize,
+    avg_item_ms: u64,
     trigger_now: bool,
 }
 
@@ -257,7 +261,9 @@ impl RefreshState {
                     is_checking: false,
                     last_checked_at: None,
                     checked_count: 0,
+                    total_count: 0,
                     updated_count: 0,
+                    avg_item_ms: 0,
                     trigger_now: false,
                 }),
                 Condvar::new(),
@@ -273,7 +279,9 @@ impl RefreshState {
             is_checking: guard.is_checking,
             last_checked_at: guard.last_checked_at,
             checked_count: guard.checked_count,
+            total_count: guard.total_count,
             updated_count: guard.updated_count,
+            avg_item_ms: guard.avg_item_ms,
         }
     }
 
@@ -332,7 +340,7 @@ pub fn start_price_scheduler(app: AppHandle, state: RefreshState) {
 
             let _ = app.emit("refresh-status", state.snapshot());
 
-            let (checked_count, updated_count) = run_price_check_cycle(&app, &pool);
+            let (checked_count, updated_count) = run_price_check_cycle(&app, &pool, &state);
 
             {
                 let mut guard = lock.lock().unwrap();
@@ -350,7 +358,7 @@ pub fn start_price_scheduler(app: AppHandle, state: RefreshState) {
     });
 }
 
-fn run_price_check_cycle(app: &AppHandle, pool: &SqlitePool) -> (usize, usize) {
+fn run_price_check_cycle(app: &AppHandle, pool: &SqlitePool, state: &RefreshState) -> (usize, usize) {
     let mut rows: Vec<(i64, String, i64, String)> = tauri::async_runtime::block_on(async {
         let _ = ensure_unseen_change_column(pool).await;
         let _ = ensure_rating_column(pool).await;
@@ -379,6 +387,17 @@ fn run_price_check_cycle(app: &AppHandle, pool: &SqlitePool) -> (usize, usize) {
     rows.sort_by(|a, b| b.3.cmp(&a.3));
 
     let total = rows.len();
+    {
+        let (lock, _) = &*state.inner;
+        let mut guard = lock.lock().unwrap();
+        guard.total_count = total;
+        guard.checked_count = 0;
+        guard.updated_count = 0;
+        guard.avg_item_ms = 2500;
+    }
+    let _ = app.emit("refresh-status", state.snapshot());
+
+    let cycle_started = Instant::now();
     let mut updated = 0usize;
     let mut wb_session: Option<wildberries::WbSession> = None;
     let mut ozon_session: Option<ozon::OzonSession> = None;
@@ -409,7 +428,7 @@ fn run_price_check_cycle(app: &AppHandle, pool: &SqlitePool) -> (usize, usize) {
                     .get_or_insert_with(|| letu::LetuSession::new(app))
                     .fetch_product(&url)
             }
-            _ => continue,
+            _ => Err("Магазин не поддерживается".to_string()),
         };
 
         match parsed_res {
@@ -485,6 +504,18 @@ fn run_price_check_cycle(app: &AppHandle, pool: &SqlitePool) -> (usize, usize) {
                 eprintln!("Ошибка обновления товара id={id}: {e}");
             }
         }
+        let done = index + 1;
+        let elapsed_ms = cycle_started.elapsed().as_millis() as u64;
+        let avg_ms = (elapsed_ms / done as u64).max(800);
+
+        {
+            let (lock, _) = &*state.inner;
+            let mut guard = lock.lock().unwrap();
+            guard.checked_count = done;
+            guard.updated_count = updated;
+            guard.avg_item_ms = avg_ms;
+        }
+        let _ = app.emit("refresh-status", state.snapshot());
     }
 
     (total, updated)
